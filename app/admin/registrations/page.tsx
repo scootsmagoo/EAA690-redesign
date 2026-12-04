@@ -123,7 +123,7 @@ function RosterPanel({ onImported }: { onImported: () => void }) {
           type="file"
           accept=".xls,.html,.htm,text/html,application/vnd.ms-excel"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="text-sm"
+          className="text-sm max-w-full"
         />
         <button
           onClick={upload}
@@ -171,6 +171,93 @@ function StatusBadge({ status }: { status: ApprovalStatus }) {
 
 function formatDate(value: string | null) {
   return value ? new Date(value).toLocaleDateString() : '—'
+}
+
+/** Why it's pending / how it was approved / why it was rejected. */
+function StatusNotes({ user }: { user: RegistrationUser }) {
+  return (
+    <>
+      {user.approvalStatus === 'pending' && (
+        <p className="text-xs text-gray-600 mt-2 max-w-xs">{pendingHint(user)}</p>
+      )}
+      {user.approvalStatus === 'approved' && user.approvedBy === ROSTER_APPROVER && (
+        <p className="text-xs text-gray-500 mt-2">Approved automatically (on roster)</p>
+      )}
+      {user.rejectionReason && (
+        <p className="text-xs text-gray-500 mt-2 max-w-xs wrap-break-word">{user.rejectionReason}</p>
+      )}
+    </>
+  )
+}
+
+function DateLines({ user }: { user: RegistrationUser }) {
+  return (
+    <>
+      <div>Joined: {formatDate(user.createdAt)}</div>
+      {user.approvedAt && <div>Approved: {formatDate(user.approvedAt)}</div>}
+      {user.rejectedAt && <div>Rejected: {formatDate(user.rejectedAt)}</div>}
+    </>
+  )
+}
+
+/** Reason box + Approve/Reject for pending accounts; re-approve for rejected ones. */
+function ReviewActions({
+  user,
+  isUpdating,
+  reason,
+  onReasonChange,
+  onUpdate,
+  textareaClassName = '',
+}: {
+  user: RegistrationUser
+  isUpdating: boolean
+  reason: string
+  onReasonChange: (value: string) => void
+  onUpdate: (status: 'approved' | 'rejected') => void
+  textareaClassName?: string
+}) {
+  const approveButton = (
+    <button
+      disabled={isUpdating}
+      onClick={() => onUpdate('approved')}
+      className="px-3 py-1 text-xs rounded-sm border border-green-600 text-green-700 hover:bg-green-600 hover:text-white disabled:opacity-50"
+    >
+      {isUpdating ? '…' : 'Approve'}
+    </button>
+  )
+
+  if (user.approvalStatus !== 'pending') {
+    return (
+      <div className="flex gap-2 flex-wrap">
+        {user.approvalStatus === 'rejected' && approveButton}
+        <span className="text-xs text-gray-400 italic">No pending action</span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2">
+      <textarea
+        value={reason}
+        onChange={(e) => onReasonChange(e.target.value)}
+        rows={2}
+        maxLength={500}
+        placeholder="Optional rejection reason"
+        aria-label={`Optional rejection reason for ${user.email}`}
+        className={`w-full text-xs border border-gray-300 rounded-md px-2 py-1 focus:outline-hidden focus:ring-eaa-blue focus:border-eaa-blue ${textareaClassName}`}
+      />
+      <div className="flex gap-2 flex-wrap">
+        {approveButton}
+        <button
+          disabled={isUpdating}
+          onClick={() => onUpdate('rejected')}
+          className="px-3 py-1 text-xs rounded-sm border border-red-600 text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
+        >
+          {isUpdating ? '…' : 'Reject'}
+        </button>
+      </div>
+    </div>
+  )
 }
 
 function RegistrationsInner() {
@@ -242,7 +329,7 @@ function RegistrationsInner() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <Link href="/admin" className="text-sm text-eaa-light-blue hover:underline mb-2 block">
             ← Back to Dashboard
@@ -252,7 +339,7 @@ function RegistrationsInner() {
         </div>
         <button
           onClick={fetchUsers}
-          className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+          className="self-start sm:self-auto px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
         >
           Refresh
         </button>
@@ -298,29 +385,62 @@ function RegistrationsInner() {
         <div className="flex items-center justify-center py-20">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-eaa-blue" />
         </div>
+      ) : users.length === 0 ? (
+        <div className="bg-white rounded-lg border border-gray-200 text-center py-12 text-gray-500 text-sm">
+          No registrations found.
+        </div>
       ) : (
-        <div className="bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  User
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Submitted
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Review
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {users.map((user) => {
-                const isUpdating = updating === user.id
-                return (
+        <>
+          {/* Phones and tablets: one card per account. The four-column table needs ~800px, so it shows from lg up. */}
+          <ul className="lg:hidden space-y-3" aria-label="Registrations">
+            {users.map((user) => (
+              <li key={user.id} className="bg-white rounded-lg shadow-xs border border-gray-200 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-gray-900 wrap-break-word">{user.name || '—'}</div>
+                    <div className="text-xs text-gray-500 wrap-break-word">{user.email}</div>
+                    {user.role && <div className="text-xs text-gray-400 mt-1">Role: {user.role}</div>}
+                  </div>
+                  <div className="shrink-0">
+                    <StatusBadge status={user.approvalStatus} />
+                  </div>
+                </div>
+                <StatusNotes user={user} />
+                <div className="mt-2 text-xs text-gray-500 flex flex-wrap gap-x-4">
+                  <DateLines user={user} />
+                </div>
+                <div className="mt-3">
+                  <ReviewActions
+                    user={user}
+                    isUpdating={updating === user.id}
+                    reason={reasons[user.id] ?? ''}
+                    onReasonChange={(value) => setReasons((prev) => ({ ...prev, [user.id]: value }))}
+                    onUpdate={(status) => updateStatus(user, status)}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden lg:block bg-white rounded-lg shadow-xs border border-gray-200 overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    User
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Submitted
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Review
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {users.map((user) => (
                   <tr key={user.id}>
                     <td className="px-6 py-4">
                       <div className="text-sm font-medium text-gray-900">{user.name || '—'}</div>
@@ -329,73 +449,27 @@ function RegistrationsInner() {
                     </td>
                     <td className="px-6 py-4">
                       <StatusBadge status={user.approvalStatus} />
-                      {user.approvalStatus === 'pending' && (
-                        <p className="text-xs text-gray-600 mt-2 max-w-xs">{pendingHint(user)}</p>
-                      )}
-                      {user.approvalStatus === 'approved' && user.approvedBy === ROSTER_APPROVER && (
-                        <p className="text-xs text-gray-500 mt-2">Approved automatically (on roster)</p>
-                      )}
-                      {user.rejectionReason && (
-                        <p className="text-xs text-gray-500 mt-2 max-w-xs">{user.rejectionReason}</p>
-                      )}
+                      <StatusNotes user={user} />
                     </td>
                     <td className="px-6 py-4 text-xs text-gray-500">
-                      <div>Joined: {formatDate(user.createdAt)}</div>
-                      {user.approvedAt && <div>Approved: {formatDate(user.approvedAt)}</div>}
-                      {user.rejectedAt && <div>Rejected: {formatDate(user.rejectedAt)}</div>}
+                      <DateLines user={user} />
                     </td>
                     <td className="px-6 py-4">
-                      {user.approvalStatus === 'pending' ? (
-                        <div className="space-y-2">
-                          <textarea
-                            value={reasons[user.id] ?? ''}
-                            onChange={(e) => setReasons((prev) => ({ ...prev, [user.id]: e.target.value }))}
-                            rows={2}
-                            maxLength={500}
-                            placeholder="Optional rejection reason"
-                            className="w-full min-w-56 text-xs border border-gray-300 rounded-md px-2 py-1 focus:outline-hidden focus:ring-eaa-blue focus:border-eaa-blue"
-                          />
-                          <div className="flex gap-2 flex-wrap">
-                            <button
-                              disabled={isUpdating}
-                              onClick={() => updateStatus(user, 'approved')}
-                              className="px-3 py-1 text-xs rounded-sm border border-green-600 text-green-700 hover:bg-green-600 hover:text-white disabled:opacity-50"
-                            >
-                              {isUpdating ? '…' : 'Approve'}
-                            </button>
-                            <button
-                              disabled={isUpdating}
-                              onClick={() => updateStatus(user, 'rejected')}
-                              className="px-3 py-1 text-xs rounded-sm border border-red-600 text-red-700 hover:bg-red-600 hover:text-white disabled:opacity-50"
-                            >
-                              {isUpdating ? '…' : 'Reject'}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex gap-2 flex-wrap">
-                          {user.approvalStatus === 'rejected' && (
-                            <button
-                              disabled={isUpdating}
-                              onClick={() => updateStatus(user, 'approved')}
-                              className="px-3 py-1 text-xs rounded-sm border border-green-600 text-green-700 hover:bg-green-600 hover:text-white disabled:opacity-50"
-                            >
-                              {isUpdating ? '…' : 'Approve'}
-                            </button>
-                          )}
-                          <span className="text-xs text-gray-400 italic">No pending action</span>
-                        </div>
-                      )}
+                      <ReviewActions
+                        user={user}
+                        isUpdating={updating === user.id}
+                        reason={reasons[user.id] ?? ''}
+                        onReasonChange={(value) => setReasons((prev) => ({ ...prev, [user.id]: value }))}
+                        onUpdate={(status) => updateStatus(user, status)}
+                        textareaClassName="min-w-56"
+                      />
                     </td>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {users.length === 0 && (
-            <div className="text-center py-12 text-gray-500 text-sm">No registrations found.</div>
-          )}
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   )
