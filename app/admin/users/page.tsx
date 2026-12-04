@@ -44,6 +44,44 @@ function RoleBadge({ role }: { role: UserRole | null }) {
   )
 }
 
+function formatJoined(createdAt: string) {
+  return createdAt ? new Date(createdAt).toLocaleDateString() : '—'
+}
+
+/** "→ Admin" / "→ Editor" / "→ Member" buttons, minus the user's current role. */
+function RoleChangeButtons({
+  currentRole,
+  disabled,
+  onChange,
+}: {
+  currentRole: UserRole
+  disabled: boolean
+  onChange: (role: UserRole) => void
+}) {
+  return (
+    <div className="flex gap-2 flex-wrap">
+      {(['admin', 'editor', 'user'] as UserRole[])
+        .filter((r) => r !== currentRole)
+        .map((role) => (
+          <button
+            key={role}
+            disabled={disabled}
+            onClick={() => onChange(role)}
+            className={`px-3 py-1 text-xs rounded border transition-colors disabled:opacity-50
+              ${role === 'admin'
+                ? 'border-eaa-blue text-eaa-blue hover:bg-eaa-blue hover:text-white'
+                : role === 'editor'
+                ? 'border-purple-500 text-purple-600 hover:bg-purple-500 hover:text-white'
+                : 'border-gray-400 text-gray-600 hover:bg-gray-200'
+              }`}
+          >
+            {disabled ? '…' : `→ ${ROLE_LABELS[role]}`}
+          </button>
+        ))}
+    </div>
+  )
+}
+
 function UserManagementInner() {
   const { data: session } = useSession()
   const router = useRouter()
@@ -95,7 +133,7 @@ function UserManagementInner() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <Link href="/admin" className="text-sm text-eaa-light-blue hover:underline mb-2 block">
             ← Back to Dashboard
@@ -105,7 +143,7 @@ function UserManagementInner() {
         </div>
         <button
           onClick={fetchUsers}
-          className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+          className="self-start sm:self-auto px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
         >
           Refresh
         </button>
@@ -135,13 +173,59 @@ function UserManagementInner() {
         </div>
       )}
 
-      {/* Table */}
+      {/* Users: cards on phones, table from md up */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-eaa-blue" />
         </div>
+      ) : users.length === 0 ? (
+        <div className="bg-white rounded-lg border border-gray-200 text-center py-12 text-gray-500 text-sm">
+          No users found.
+        </div>
       ) : (
-        <div className="bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden">
+        <>
+        {/* Phones: one card per user. The table below needs ~560px+, so it shows from md up. */}
+        <ul className="md:hidden space-y-3" aria-label="Users">
+          {users.map((user) => {
+            const isSelf = user.id === session?.user?.id
+            const currentRole = (user.role ?? 'user') as UserRole
+            return (
+              <li
+                key={user.id}
+                className={`rounded-lg shadow-xs border border-gray-200 p-4 ${isSelf ? 'bg-blue-50' : 'bg-white'}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-gray-900 wrap-break-word">
+                      {user.name || '—'}
+                      {isSelf && <span className="ml-2 text-xs text-eaa-light-blue">(you)</span>}
+                    </div>
+                    <div className="text-xs text-gray-500 wrap-break-word">{user.email}</div>
+                  </div>
+                  <div className="shrink-0">
+                    <RoleBadge role={currentRole} />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  {isSelf ? (
+                    <span className="text-xs text-gray-400 italic">Cannot change own role</span>
+                  ) : (
+                    <>
+                      <div className="text-xs text-gray-500 mb-1.5">Change role</div>
+                      <RoleChangeButtons
+                        currentRole={currentRole}
+                        disabled={updating === user.id}
+                        onChange={(role) => handleRoleChange(user.id, role)}
+                      />
+                    </>
+                  )}
+                </div>
+                <div className="mt-3 text-xs text-gray-500">Joined {formatJoined(user.createdAt)}</div>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="hidden md:block bg-white rounded-lg shadow-xs border border-gray-200 overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
@@ -182,42 +266,23 @@ function UserManagementInner() {
                       {isSelf ? (
                         <span className="text-xs text-gray-400 italic">Cannot change own role</span>
                       ) : (
-                        <div className="flex gap-2 flex-wrap">
-                          {(['admin', 'editor', 'user'] as UserRole[])
-                            .filter((r) => r !== currentRole)
-                            .map((role) => (
-                              <button
-                                key={role}
-                                disabled={isUpdating}
-                                onClick={() => handleRoleChange(user.id, role)}
-                                className={`px-3 py-1 text-xs rounded border transition-colors disabled:opacity-50
-                                  ${role === 'admin'
-                                    ? 'border-eaa-blue text-eaa-blue hover:bg-eaa-blue hover:text-white'
-                                    : role === 'editor'
-                                    ? 'border-purple-500 text-purple-600 hover:bg-purple-500 hover:text-white'
-                                    : 'border-gray-400 text-gray-600 hover:bg-gray-200'
-                                  }`}
-                              >
-                                {isUpdating ? '…' : `→ ${ROLE_LABELS[role]}`}
-                              </button>
-                            ))}
-                        </div>
+                        <RoleChangeButtons
+                          currentRole={currentRole}
+                          disabled={isUpdating}
+                          onChange={(role) => handleRoleChange(user.id, role)}
+                        />
                       )}
                     </td>
                     <td className="px-6 py-4 text-xs text-gray-500">
-                      {user.createdAt
-                        ? new Date(user.createdAt).toLocaleDateString()
-                        : '—'}
+                      {formatJoined(user.createdAt)}
                     </td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
-          {users.length === 0 && (
-            <div className="text-center py-12 text-gray-500 text-sm">No users found.</div>
-          )}
         </div>
+        </>
       )}
     </div>
   )

@@ -59,6 +59,66 @@ const STATUS_STYLES: Record<string, string> = {
   refunded: 'bg-gray-100 text-gray-700',
 }
 
+function StatusPill({ status }: { status: string }) {
+  return (
+    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLES[status] ?? 'bg-gray-100 text-gray-600'}`}>
+      {status}
+    </span>
+  )
+}
+
+/** "$40.00/year" from the subscription's first price. */
+function subscriptionAmount(sub: ActiveSubscription) {
+  const item = sub.items[0]
+  const amount = item?.amount != null ? formatAmount(item.amount, 'usd') : '—'
+  return item?.interval ? `${amount}/${item.interval}` : amount
+}
+
+/** Renewal date, or the end date when the subscription is set to cancel. */
+function SubscriptionRenews({ sub }: { sub: ActiveSubscription }) {
+  return (
+    <>
+      {formatDate(sub.cancelAt ?? sub.billingCycleAnchor)}
+      {sub.cancelAtPeriodEnd && <span className="ml-1 text-xs text-orange-600">(cancels)</span>}
+    </>
+  )
+}
+
+/** "Membership (family)" style label from the charge's metadata. */
+function chargeType(charge: Charge) {
+  const type = charge.metadata?.type ?? '—'
+  return charge.metadata?.tier ? `${type} (${charge.metadata.tier})` : type
+}
+
+function StripeSubscriptionLink({ sub, label }: { sub: ActiveSubscription; label: string }) {
+  return (
+    <a
+      href={`https://dashboard.stripe.com/subscriptions/${sub.id}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`View subscription for ${sub.customerEmail ?? sub.id} in Stripe Dashboard (opens new tab)`}
+      className="text-eaa-light-blue hover:underline text-xs"
+    >
+      {label}
+    </a>
+  )
+}
+
+function ReceiptLink({ charge }: { charge: Charge }) {
+  if (!charge.receiptUrl) return <>—</>
+  return (
+    <a
+      href={charge.receiptUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`View receipt for charge on ${formatDate(charge.created)} (opens new tab)`}
+      className="text-eaa-light-blue hover:underline text-xs"
+    >
+      Receipt ↗
+    </a>
+  )
+}
+
 export default function AdminPaymentsPage() {
   const [data, setData] = useState<PaymentData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -78,14 +138,14 @@ export default function AdminPaymentsPage() {
   return (
     <AdminGuard>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
           <div>
             <h1 className="text-4xl font-bold text-eaa-blue mb-1">Payments</h1>
             <p className="text-gray-500 text-sm">Live data from Stripe — test mode keys show test transactions.</p>
           </div>
           <Link
             href="/admin"
-            className="text-sm text-eaa-blue hover:underline"
+            className="self-start sm:self-auto text-sm text-eaa-blue hover:underline"
           >
             ← Admin Dashboard
           </Link>
@@ -120,7 +180,28 @@ export default function AdminPaymentsPage() {
               {data.activeSubscriptions.length === 0 ? (
                 <p className="text-gray-500 text-sm py-4">No active subscriptions found.</p>
               ) : (
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
+                <>
+                {/* Phones and tablets: cards. The six-column table needs ~700px+, so it shows from lg up. */}
+                <ul className="lg:hidden space-y-3" aria-label="Active subscriptions">
+                  {data.activeSubscriptions.map((sub) => (
+                    <li key={sub.id} className="bg-white rounded-xl border border-gray-200 shadow-xs p-4 text-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="min-w-0 text-gray-700 wrap-break-word">{sub.customerEmail ?? '—'}</span>
+                        <span className="shrink-0"><StatusPill status={sub.status} /></span>
+                      </div>
+                      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                        <dt className="text-gray-500">Amount</dt>
+                        <dd className="text-gray-700 font-medium">{subscriptionAmount(sub)}</dd>
+                        <dt className="text-gray-500">Renews</dt>
+                        <dd className="text-gray-500"><SubscriptionRenews sub={sub} /></dd>
+                      </dl>
+                      <div className="mt-2">
+                        <StripeSubscriptionLink sub={sub} label="View in Stripe ↗" />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden lg:block bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
                   <table className="min-w-full divide-y divide-gray-100 text-sm">
                     <thead className="bg-gray-50">
                       <tr>
@@ -140,40 +221,23 @@ export default function AdminPaymentsPage() {
                             {sub.items[0]?.interval ?? '—'}
                           </td>
                           <td className="px-4 py-3 text-gray-700 font-medium">
-                            {sub.items[0]?.amount != null
-                              ? formatAmount(sub.items[0].amount, 'usd')
-                              : '—'}
-                            {sub.items[0]?.interval ? `/${sub.items[0].interval}` : ''}
+                            {subscriptionAmount(sub)}
                           </td>
                           <td className="px-4 py-3 text-gray-500">
-                            {sub.cancelAt
-                              ? formatDate(sub.cancelAt)
-                              : formatDate(sub.billingCycleAnchor)}
-                            {sub.cancelAtPeriodEnd && (
-                              <span className="ml-1 text-xs text-orange-600">(cancels)</span>
-                            )}
+                            <SubscriptionRenews sub={sub} />
                           </td>
                           <td className="px-4 py-3">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLES[sub.status] ?? 'bg-gray-100 text-gray-600'}`}>
-                              {sub.status}
-                            </span>
+                            <StatusPill status={sub.status} />
                           </td>
                           <td className="px-4 py-3">
-                            <a
-                              href={`https://dashboard.stripe.com/subscriptions/${sub.id}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`View subscription for ${sub.customerEmail ?? sub.id} in Stripe Dashboard (opens new tab)`}
-                              className="text-eaa-light-blue hover:underline text-xs"
-                            >
-                              View ↗
-                            </a>
+                            <StripeSubscriptionLink sub={sub} label="View ↗" />
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </section>
 
@@ -188,7 +252,28 @@ export default function AdminPaymentsPage() {
               {data.charges.length === 0 ? (
                 <p className="text-gray-500 text-sm py-4">No charges found.</p>
               ) : (
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
+                <>
+                <ul className="lg:hidden space-y-3" aria-label="Recent charges">
+                  {data.charges.map((charge) => (
+                    <li key={charge.id} className="bg-white rounded-xl border border-gray-200 shadow-xs p-4 text-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="font-medium text-gray-900">{formatAmount(charge.amount, charge.currency)}</span>
+                        <span className="shrink-0"><StatusPill status={charge.status} /></span>
+                      </div>
+                      <div className="mt-1 wrap-break-word">
+                        {charge.customerEmail
+                          ? <span className="text-gray-700">{charge.customerEmail}</span>
+                          : <span className="text-gray-500">No customer email</span>}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-gray-500">
+                        <span>{formatDate(charge.created)}</span>
+                        <span className="capitalize">{chargeType(charge)}</span>
+                        {charge.receiptUrl && <ReceiptLink charge={charge} />}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden lg:block bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
                   <table className="min-w-full divide-y divide-gray-100 text-sm">
                     <thead className="bg-gray-50">
                       <tr>
@@ -208,35 +293,23 @@ export default function AdminPaymentsPage() {
                           </td>
                           <td className="px-4 py-3 text-gray-700">{charge.customerEmail ?? '—'}</td>
                           <td className="px-4 py-3 text-gray-500 capitalize">
-                            {charge.metadata?.type ?? '—'}
-                            {charge.metadata?.tier ? ` (${charge.metadata.tier})` : ''}
+                            {chargeType(charge)}
                           </td>
                           <td className="px-4 py-3 font-medium text-gray-900">
                             {formatAmount(charge.amount, charge.currency)}
                           </td>
                           <td className="px-4 py-3">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLES[charge.status] ?? 'bg-gray-100 text-gray-600'}`}>
-                              {charge.status}
-                            </span>
+                            <StatusPill status={charge.status} />
                           </td>
                           <td className="px-4 py-3">
-                            {charge.receiptUrl ? (
-                              <a
-                                href={charge.receiptUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`View receipt for charge on ${formatDate(charge.created)} (opens new tab)`}
-                                className="text-eaa-light-blue hover:underline text-xs"
-                              >
-                                Receipt ↗
-                              </a>
-                            ) : '—'}
+                            <ReceiptLink charge={charge} />
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </section>
           </>
