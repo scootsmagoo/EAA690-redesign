@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { PortableText } from '@portabletext/react'
 import CookieBanner from '@/components/CookieBanner'
+import HangarCam from '@/components/HangarCam'
 import MissionStatement from '@/components/MissionStatement'
 import LatestNavcomCard from '@/components/newsletter/LatestNavcomCard'
 import { getHomePage, getLatestNewsletterIssue, getSiteSettings, urlFor } from '@/lib/sanity'
@@ -281,6 +282,7 @@ export default async function Home() {
   const showSpotlight = home?.spotlightEnabled !== false
   const spotlightTitle = home?.spotlightTitle?.trim() || 'April 5th Presentation at 10 AM'
   const spotlightSubtitle = home?.spotlightSubtitle?.trim() || 'Alex Ortlano — "Dust Off"'
+  const showHangarCam = home?.hangarCamEnabled !== false
   const showHeroImage = home?.heroVisual === 'heroImage' && Boolean(home?.heroImage)
   const heroImageAltText =
     home?.heroImageAlt?.trim() || (heroHeadline ? `Photograph: ${heroHeadline}` : 'EAA Chapter 690')
@@ -403,6 +405,8 @@ export default async function Home() {
           </div>
         </section>
       ) : null}
+
+      {showHangarCam ? <HangarCam /> : null}
 
       <CookieBanner />
     </div>

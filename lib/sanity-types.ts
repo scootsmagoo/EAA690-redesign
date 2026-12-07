@@ -77,6 +77,8 @@ export interface HomePageContent {
   /** Preferred alt for spotlight photo; headings used as fallback in UI. */
   spotlightImageAlt?: string
   spotlightBody?: unknown[]
+  /** Live hangar camera section; shown unless explicitly false. */
+  hangarCamEnabled?: boolean
   seo?: {
     metaTitle?: string
     metaDescription?: string
