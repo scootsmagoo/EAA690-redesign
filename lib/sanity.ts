@@ -194,6 +194,7 @@ export async function getHomePage() {
       spotlightImage,
       spotlightImageAlt,
       spotlightBody,
+      hangarCamEnabled,
       seo
     }
   `)

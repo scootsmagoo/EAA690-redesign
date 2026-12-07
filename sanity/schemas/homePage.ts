@@ -269,6 +269,14 @@ export default {
         'Use Heading 3/4 for subsections if needed. Images should include alternative text unless decorative.',
     },
     {
+      name: 'hangarCamEnabled',
+      title: 'Show live hangar camera section',
+      type: 'boolean',
+      description:
+        'Picture of the field from the camera on the EAA 690 hangar, refreshed every minute. Turn off to hide it from the home page.',
+      initialValue: true,
+    },
+    {
       name: 'seo',
       title: 'SEO',
       type: 'object',
