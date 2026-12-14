@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import AdminGuard from '@/components/AdminGuard'
 import { useSession } from '@/lib/better-auth-client'
 import Link from 'next/link'
+import { SortableTh, SortSelect, useTableSort } from '@/components/admin/TableSort'
+import { dateValue, type SortColumns } from '@/lib/table-sort'
 
 type UserRole = 'admin' | 'editor' | 'user'
 
@@ -34,6 +36,26 @@ const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   editor: 'Sanity content studio access',
   user: 'Standard member access',
 }
+
+type UserSortKey = 'name' | 'email' | 'role' | 'joined'
+
+/** Most access first, so "Role" sorts admins → editors → members. */
+const ROLE_RANK: Record<UserRole, number> = { admin: 0, editor: 1, user: 2 }
+
+const USER_SORT_COLUMNS: SortColumns<User, UserSortKey> = {
+  name: { label: 'Name', kind: 'text', value: (u) => u.name },
+  email: { label: 'Email', kind: 'text', value: (u) => u.email },
+  role: {
+    label: 'Role',
+    kind: 'rank',
+    value: (u) => ROLE_RANK[(u.role ?? 'user') as UserRole],
+    directionLabels: { asc: 'admins first', desc: 'members first' },
+  },
+  joined: { label: 'Joined', kind: 'date', value: (u) => dateValue(u.createdAt) },
+}
+
+/** Rows that tie (same role, same day) fall back to name, then email. */
+const userTieBreak = (u: User) => u.name?.trim() || u.email
 
 function RoleBadge({ role }: { role: UserRole | null }) {
   const r = role ?? 'user'
@@ -107,6 +129,14 @@ function UserManagementInner() {
   }, [])
 
   useEffect(() => { fetchUsers() }, [fetchUsers])
+
+  // Newest accounts first by default (how the list has always opened); any column can re-sort it.
+  const { sorted, sort, setSort, toggle } = useTableSort(
+    users,
+    USER_SORT_COLUMNS,
+    { key: 'joined', direction: 'desc' },
+    userTieBreak
+  )
 
   async function handleRoleChange(userId: string, newRole: UserRole) {
     setUpdating(userId)
@@ -184,9 +214,16 @@ function UserManagementInner() {
         </div>
       ) : (
         <>
+        <SortSelect
+          id="users-sort"
+          columns={USER_SORT_COLUMNS}
+          sort={sort}
+          onChange={setSort}
+          className="md:hidden mb-3"
+        />
         {/* Phones: one card per user. The table below needs ~560px+, so it shows from md up. */}
         <ul className="md:hidden space-y-3" aria-label="Users">
-          {users.map((user) => {
+          {sorted.map((user) => {
             const isSelf = user.id === session?.user?.id
             const currentRole = (user.role ?? 'user') as UserRole
             return (
@@ -229,22 +266,16 @@ function UserManagementInner() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  User
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Current Role
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <SortableTh columns={USER_SORT_COLUMNS} keys={['name', 'email']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
+                <SortableTh columns={USER_SORT_COLUMNS} keys={['role']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Change Role
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Joined
-                </th>
+                <SortableTh columns={USER_SORT_COLUMNS} keys={['joined']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {users.map((user) => {
+              {sorted.map((user) => {
                 const isSelf = user.id === session?.user?.id
                 const isUpdating = updating === user.id
                 const currentRole = (user.role ?? 'user') as UserRole

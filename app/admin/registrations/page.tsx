@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import AdminGuard from '@/components/AdminGuard'
+import { SortableTh, SortSelect, useTableSort } from '@/components/admin/TableSort'
+import { dateValue, type SortColumns } from '@/lib/table-sort'
 
 type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 
@@ -32,6 +34,28 @@ type ImportResult = {
   skippedNoEmail: number
   current: number
   approvedNow: number
+}
+
+type RegistrationSortKey = 'name' | 'email' | 'status' | 'joined' | 'reviewed'
+
+/** Same order the API returns: pending, then rejected, then approved. */
+const STATUS_RANK: Record<ApprovalStatus, number> = { pending: 0, rejected: 1, approved: 2 }
+
+const REGISTRATION_SORT_COLUMNS: SortColumns<RegistrationUser, RegistrationSortKey> = {
+  name: { label: 'Name', kind: 'text', value: (u) => u.name },
+  email: { label: 'Email', kind: 'text', value: (u) => u.email },
+  status: {
+    label: 'Status',
+    kind: 'rank',
+    value: (u) => STATUS_RANK[u.approvalStatus],
+    directionLabels: { asc: 'pending first', desc: 'approved first' },
+  },
+  joined: { label: 'Joined', kind: 'date', value: (u) => dateValue(u.createdAt) },
+  reviewed: {
+    label: 'Reviewed',
+    kind: 'date',
+    value: (u) => dateValue(u.approvedAt ?? u.rejectedAt),
+  },
 }
 
 /** Must match ROSTER_APPROVER in lib/roster-auto-approval.ts. */
@@ -287,6 +311,13 @@ function RegistrationsInner() {
 
   useEffect(() => { fetchUsers() }, [fetchUsers])
 
+  // Default matches the API's order (pending first, newest first within each status).
+  const { sorted, sort, setSort, toggle } = useTableSort(
+    users,
+    REGISTRATION_SORT_COLUMNS,
+    { key: 'status', direction: 'asc' }
+  )
+
   const counts = useMemo(() => {
     return users.reduce(
       (acc, user) => {
@@ -391,9 +422,16 @@ function RegistrationsInner() {
         </div>
       ) : (
         <>
+          <SortSelect
+            id="registrations-sort"
+            columns={REGISTRATION_SORT_COLUMNS}
+            sort={sort}
+            onChange={setSort}
+            className="lg:hidden mb-3"
+          />
           {/* Phones and tablets: one card per account. The four-column table needs ~800px, so it shows from lg up. */}
           <ul className="lg:hidden space-y-3" aria-label="Registrations">
-            {users.map((user) => (
+            {sorted.map((user) => (
               <li key={user.id} className="bg-white rounded-lg shadow-xs border border-gray-200 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -425,22 +463,16 @@ function RegistrationsInner() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    User
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Submitted
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <SortableTh columns={REGISTRATION_SORT_COLUMNS} keys={['name', 'email']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
+                  <SortableTh columns={REGISTRATION_SORT_COLUMNS} keys={['status']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
+                  <SortableTh columns={REGISTRATION_SORT_COLUMNS} keys={['joined', 'reviewed']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Review
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {users.map((user) => (
+                {sorted.map((user) => (
                   <tr key={user.id}>
                     <td className="px-6 py-4">
                       <div className="text-sm font-medium text-gray-900">{user.name || '—'}</div>
