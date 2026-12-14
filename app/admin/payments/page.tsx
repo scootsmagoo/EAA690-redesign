@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import AdminGuard from '@/components/AdminGuard'
 import Link from 'next/link'
+import { SortableTh, SortSelect, useTableSort } from '@/components/admin/TableSort'
+import type { SortColumns } from '@/lib/table-sort'
 
 interface Charge {
   id: string
@@ -27,6 +29,8 @@ interface ActiveSubscription {
     priceId: string
     amount: number | null
     interval: string | undefined
+    /** Unix seconds; end of the current period, i.e. the next renewal. */
+    currentPeriodEnd?: number
   }[]
 }
 
@@ -74,11 +78,16 @@ function subscriptionAmount(sub: ActiveSubscription) {
   return item?.interval ? `${amount}/${item.interval}` : amount
 }
 
+/** Unix seconds: when the subscription ends if it's set to cancel, otherwise its next renewal. */
+function renewsAt(sub: ActiveSubscription): number {
+  return sub.cancelAt ?? sub.items[0]?.currentPeriodEnd ?? sub.billingCycleAnchor
+}
+
 /** Renewal date, or the end date when the subscription is set to cancel. */
 function SubscriptionRenews({ sub }: { sub: ActiveSubscription }) {
   return (
     <>
-      {formatDate(sub.cancelAt ?? sub.billingCycleAnchor)}
+      {formatDate(renewsAt(sub))}
       {sub.cancelAtPeriodEnd && <span className="ml-1 text-xs text-orange-600">(cancels)</span>}
     </>
   )
@@ -119,6 +128,34 @@ function ReceiptLink({ charge }: { charge: Charge }) {
   )
 }
 
+type SubscriptionSortKey = 'customer' | 'plan' | 'amount' | 'renews' | 'status'
+type ChargeSortKey = 'date' | 'customer' | 'type' | 'amount' | 'status'
+
+const SUBSCRIPTION_SORT_COLUMNS: SortColumns<ActiveSubscription, SubscriptionSortKey> = {
+  customer: { label: 'Customer', kind: 'text', value: (s) => s.customerEmail },
+  plan: { label: 'Plan', kind: 'text', value: (s) => s.items[0]?.interval },
+  amount: { label: 'Amount', kind: 'number', value: (s) => s.items[0]?.amount },
+  renews: {
+    label: 'Renews',
+    kind: 'date',
+    value: renewsAt,
+    defaultDirection: 'asc',
+    directionLabels: { asc: 'soonest first', desc: 'latest first' },
+  },
+  status: { label: 'Status', kind: 'text', value: (s) => s.status },
+}
+
+const CHARGE_SORT_COLUMNS: SortColumns<Charge, ChargeSortKey> = {
+  date: { label: 'Date', kind: 'date', value: (c) => c.created },
+  customer: { label: 'Customer', kind: 'text', value: (c) => c.customerEmail },
+  type: { label: 'Type', kind: 'text', value: chargeType },
+  amount: { label: 'Amount', kind: 'number', value: (c) => c.amount },
+  status: { label: 'Status', kind: 'text', value: (c) => c.status },
+}
+
+const NO_SUBSCRIPTIONS: ActiveSubscription[] = []
+const NO_CHARGES: Charge[] = []
+
 export default function AdminPaymentsPage() {
   const [data, setData] = useState<PaymentData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -134,6 +171,14 @@ export default function AdminPaymentsPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
+
+  const subs = useTableSort(
+    data?.activeSubscriptions ?? NO_SUBSCRIPTIONS,
+    SUBSCRIPTION_SORT_COLUMNS,
+    { key: 'renews', direction: 'asc' }
+  )
+  // Newest first, as Stripe returns them.
+  const charges = useTableSort(data?.charges ?? NO_CHARGES, CHARGE_SORT_COLUMNS, { key: 'date', direction: 'desc' })
 
   return (
     <AdminGuard>
@@ -181,9 +226,16 @@ export default function AdminPaymentsPage() {
                 <p className="text-gray-500 text-sm py-4">No active subscriptions found.</p>
               ) : (
                 <>
+                <SortSelect
+                  id="subscriptions-sort"
+                  columns={SUBSCRIPTION_SORT_COLUMNS}
+                  sort={subs.sort}
+                  onChange={subs.setSort}
+                  className="lg:hidden mb-3"
+                />
                 {/* Phones and tablets: cards. The six-column table needs ~700px+, so it shows from lg up. */}
                 <ul className="lg:hidden space-y-3" aria-label="Active subscriptions">
-                  {data.activeSubscriptions.map((sub) => (
+                  {subs.sorted.map((sub) => (
                     <li key={sub.id} className="bg-white rounded-xl border border-gray-200 shadow-xs p-4 text-sm">
                       <div className="flex items-start justify-between gap-3">
                         <span className="min-w-0 text-gray-700 wrap-break-word">{sub.customerEmail ?? '—'}</span>
@@ -205,16 +257,16 @@ export default function AdminPaymentsPage() {
                   <table className="min-w-full divide-y divide-gray-100 text-sm">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Customer</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Plan</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Amount</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Renews</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Status</th>
+                        <SortableTh columns={SUBSCRIPTION_SORT_COLUMNS} keys={['customer']} sort={subs.sort} onSort={subs.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={SUBSCRIPTION_SORT_COLUMNS} keys={['plan']} sort={subs.sort} onSort={subs.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={SUBSCRIPTION_SORT_COLUMNS} keys={['amount']} sort={subs.sort} onSort={subs.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={SUBSCRIPTION_SORT_COLUMNS} keys={['renews']} sort={subs.sort} onSort={subs.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={SUBSCRIPTION_SORT_COLUMNS} keys={['status']} sort={subs.sort} onSort={subs.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
                         <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Stripe</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {data.activeSubscriptions.map((sub) => (
+                      {subs.sorted.map((sub) => (
                         <tr key={sub.id} className="hover:bg-gray-50">
                           <td className="px-4 py-3 text-gray-700">{sub.customerEmail ?? '—'}</td>
                           <td className="px-4 py-3 text-gray-500 font-mono text-xs">
@@ -253,8 +305,15 @@ export default function AdminPaymentsPage() {
                 <p className="text-gray-500 text-sm py-4">No charges found.</p>
               ) : (
                 <>
+                <SortSelect
+                  id="charges-sort"
+                  columns={CHARGE_SORT_COLUMNS}
+                  sort={charges.sort}
+                  onChange={charges.setSort}
+                  className="lg:hidden mb-3"
+                />
                 <ul className="lg:hidden space-y-3" aria-label="Recent charges">
-                  {data.charges.map((charge) => (
+                  {charges.sorted.map((charge) => (
                     <li key={charge.id} className="bg-white rounded-xl border border-gray-200 shadow-xs p-4 text-sm">
                       <div className="flex items-start justify-between gap-3">
                         <span className="font-medium text-gray-900">{formatAmount(charge.amount, charge.currency)}</span>
@@ -277,16 +336,16 @@ export default function AdminPaymentsPage() {
                   <table className="min-w-full divide-y divide-gray-100 text-sm">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Date</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Customer</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Type</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Amount</th>
-                        <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Status</th>
+                        <SortableTh columns={CHARGE_SORT_COLUMNS} keys={['date']} sort={charges.sort} onSort={charges.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={CHARGE_SORT_COLUMNS} keys={['customer']} sort={charges.sort} onSort={charges.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={CHARGE_SORT_COLUMNS} keys={['type']} sort={charges.sort} onSort={charges.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={CHARGE_SORT_COLUMNS} keys={['amount']} sort={charges.sort} onSort={charges.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
+                        <SortableTh columns={CHARGE_SORT_COLUMNS} keys={['status']} sort={charges.sort} onSort={charges.toggle} className="px-4 py-3 text-left font-semibold text-gray-600" />
                         <th scope="col" className="px-4 py-3 text-left font-semibold text-gray-600">Receipt</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {data.charges.map((charge) => (
+                      {charges.sorted.map((charge) => (
                         <tr key={charge.id} className="hover:bg-gray-50">
                           <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
                             {formatDate(charge.created)}

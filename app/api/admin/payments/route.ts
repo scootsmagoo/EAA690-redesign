@@ -69,6 +69,9 @@ export async function GET(request: NextRequest) {
           productId: i.price.product,
           amount: i.price.unit_amount,
           interval: i.price.recurring?.interval,
+          // Next renewal. (billing_cycle_anchor is only the date cycles align to,
+          // usually the start date, so it's in the past for any renewing subscription.)
+          currentPeriodEnd: i.current_period_end,
         })),
       })),
     })
