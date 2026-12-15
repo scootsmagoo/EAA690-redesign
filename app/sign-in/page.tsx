@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import PasswordField from '@/components/PasswordField'
 import { signIn } from '@/lib/better-auth-client'
-import { authErrorMessage } from '@/lib/auth-error-message'
+import { authErrorMessage, isCredentialRejection } from '@/lib/auth-error-message'
 
 /** Only allow relative paths — reject absolute URLs to prevent open redirect. */
 function safeRedirect(value: string | null): string {
@@ -22,17 +22,20 @@ function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [showRegisterHint, setShowRegisterHint] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
+    setShowRegisterHint(false)
     setIsLoading(true)
 
     try {
       const result = await signIn.email({ email, password })
       if (result.error) {
         setError(authErrorMessage(result.error, 'Invalid email or password'))
+        setShowRegisterHint(isCredentialRejection(result.error))
         return
       }
       router.push(redirect)
@@ -78,6 +81,14 @@ function LoginForm() {
           {error && (
             <div className="rounded-md bg-red-50 p-4" role="alert" aria-live="assertive">
               <div className="text-sm text-red-800">{error}</div>
+              {showRegisterHint && (
+                <div className="mt-2 text-sm text-red-800">
+                  No account yet?{' '}
+                  <Link href="/signup" className="font-semibold underline hover:text-red-900">
+                    Register here
+                  </Link>
+                </div>
+              )}
             </div>
           )}
 

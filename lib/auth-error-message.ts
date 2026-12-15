@@ -10,7 +10,7 @@
 export const AUTH_UNAVAILABLE_MESSAGE =
   'Sign-in is temporarily unavailable because of a problem on our end — your password is fine. Please try again in a few minutes.'
 
-type AuthClientError = { status?: number; message?: string } | null | undefined
+type AuthClientError = { status?: number; message?: string; code?: string } | null | undefined
 
 export function authErrorMessage(error: AuthClientError, fallback: string): string {
   const status = error?.status
@@ -18,4 +18,14 @@ export function authErrorMessage(error: AuthClientError, fallback: string): stri
     return AUTH_UNAVAILABLE_MESSAGE
   }
   return error?.message || fallback
+}
+
+/**
+ * True when the sign-in was rejected because the email/password pair didn't
+ * match — the case where a member who never registered lands. Outages (5xx /
+ * network), rate limits and unverified-email rejections are excluded so we
+ * don't point a registered member at the sign-up form for the wrong reason.
+ */
+export function isCredentialRejection(error: AuthClientError): boolean {
+  return error?.status === 401 || error?.code === 'INVALID_EMAIL_OR_PASSWORD'
 }
