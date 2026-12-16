@@ -66,7 +66,21 @@ if (email && password) {
 }
 
 if (process.env.CI_AUTH_SKIP_SIGNUP !== '1') {
-  const fresh = { email: `ci-new-${Date.now()}@example.com`, password: 'Ci-smoke-Passw0rd!' }
+  // Sign-up refuses domains that can't receive mail (lib/email-domain-check.ts), and
+  // example.com publishes a "null MX" saying exactly that, so it must be rejected…
+  const noMail = await call('/api/auth/sign-up/email', {
+    method: 'POST',
+    body: { name: 'CI No-Mail Domain', email: `ci-nomail-${Date.now()}@example.com`, password: 'Ci-smoke-Passw0rd!' },
+  })
+  check(
+    'sign-up with a no-mail domain is refused',
+    noMail.status === 400 && noMail.json?.code === 'EMAIL_DOMAIN_HAS_NO_MAIL_SERVER',
+    `${noMail.status} ${noMail.text}`
+  )
+
+  // …so the real sign-up uses the chapter's own domain, which has mail servers. Nothing is
+  // emailed: CI has no RESEND_API_KEY, and the database is thrown away after the run.
+  const fresh = { email: `ci-new-${Date.now()}@eaa690.org`, password: 'Ci-smoke-Passw0rd!' }
   const signUp = await call('/api/auth/sign-up/email', { method: 'POST', body: { name: 'CI New Member', ...fresh } })
   check('new sign-up', signUp.status === 200 && !!signUp.json?.user, `${signUp.status} ${signUp.text}`)
   await signInAndCheckSession('new member', fresh)

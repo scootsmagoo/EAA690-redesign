@@ -67,7 +67,9 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3000
       NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3000
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
-      CI_AUTH_EMAIL: ci-upgrade-probe@example.com
+      # A domain with mail servers: sign-up rejects ones without (lib/email-domain-check.ts),
+      # and the seed signs up through Better Auth. Nothing is sent; CI has no Resend key.
+      CI_AUTH_EMAIL: ci-upgrade-probe@eaa690.org
       CI_AUTH_PASSWORD: Ci-upgrade-Passw0rd!
       NEXT_TELEMETRY_DISABLED: 1
     steps:
