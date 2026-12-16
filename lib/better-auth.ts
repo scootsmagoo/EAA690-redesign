@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth"
 import { admin } from "better-auth/plugins"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import type { Pool } from "pg"
 import { getPgPool } from "./pg-pool"
 import { getEffectiveDatabaseUrl, isPostgresUrl, resolveSqliteFilePath } from "./db-resolver"
@@ -11,6 +12,7 @@ import { ensureMemberRosterSchema } from "./member-roster-db"
 import { autoApproveFromRoster } from "./roster-auto-approval"
 import { ensureStripeCustomerIdColumn } from "./stripe-customer-db"
 import { relaxAccountIssuerColumn } from "./account-issuer-migration"
+import { checkEmailDomain, noMailServerMessage } from "./email-domain-check"
 
 // Postgres: shared process-wide pool (see lib/pg-pool.ts)
 function getPool(): Pool | null {
@@ -212,6 +214,24 @@ export function getAuth(): NonNullable<typeof _auth> {
           "/request-password-reset": { window: 60, max: 5 },
           "/reset-password": { window: 60, max: 10 },
         },
+      },
+      /**
+       * Refuse sign-ups whose email domain has no mail servers (a typo like "midspring.com"
+       * for "mindspring.com"). Without this the confirmation email silently goes nowhere
+       * and the member creates a second account with the right address.
+       */
+      hooks: {
+        before: createAuthMiddleware(async (ctx) => {
+          if (ctx.path !== "/sign-up/email") return
+          const email = (ctx.body as { email?: unknown } | undefined)?.email
+          if (typeof email !== "string") return
+          if ((await checkEmailDomain(email)) === "no-mail") {
+            throw new APIError("BAD_REQUEST", {
+              message: noMailServerMessage(email),
+              code: "EMAIL_DOMAIN_HAS_NO_MAIL_SERVER",
+            })
+          }
+        }),
       },
       plugins: [admin()],
       session: {

@@ -6,16 +6,21 @@ import Link from 'next/link'
 import PasswordField from '@/components/PasswordField'
 import { signUp } from '@/lib/better-auth-client'
 import { authErrorMessage } from '@/lib/auth-error-message'
+import { suggestEmail } from '@/lib/email-suggest'
 
 export default function SignupPage() {
   const router = useRouter()
   
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  // Only suggest a fix once they've left the field, not while they're still typing.
+  const [emailTouched, setEmailTouched] = useState(false)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+
+  const emailSuggestion = emailTouched ? suggestEmail(email) : null
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -121,7 +126,24 @@ export default function SignupPage() {
                 placeholder="email@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => setEmailTouched(true)}
+                aria-describedby="email-suggestion"
               />
+              <div id="email-suggestion" aria-live="polite">
+                {emailSuggestion && (
+                  <p className="mt-2 text-sm text-amber-900">
+                    Did you mean{' '}
+                    <button
+                      type="button"
+                      onClick={() => setEmail(emailSuggestion)}
+                      className="font-semibold underline hover:text-eaa-blue"
+                    >
+                      {emailSuggestion}
+                    </button>
+                    ?
+                  </p>
+                )}
+              </div>
             </div>
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700">

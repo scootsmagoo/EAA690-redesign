@@ -129,3 +129,65 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to update role' }, { status: 500 })
   }
 }
+
+/** DELETE /api/admin/users — permanently delete an account (e.g. a duplicate made with a typo'd email)
+ *  Body: { userId: string }
+ *
+ *  Uses Better Auth's admin `removeUser`, which signs the person out everywhere and deletes
+ *  the account with its logins; sessions, accounts and 2FA rows cascade in the database.
+ *  Admin accounts must be demoted first so one admin can't silently remove another, and
+ *  admins can't delete themselves. Payment records in Stripe are not touched.
+ */
+export async function DELETE(request: NextRequest) {
+  const check = await requireAdmin(request)
+  if (check !== true) return check
+
+  let body: { userId?: unknown }
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+  }
+  const userId = typeof body.userId === 'string' ? body.userId.trim() : ''
+  if (!userId) {
+    return NextResponse.json({ error: 'userId is required' }, { status: 400 })
+  }
+
+  const session = await getAuth().api.getSession({ headers: request.headers })
+  if (session?.user?.id === userId) {
+    return NextResponse.json({ error: "You can't delete your own account here." }, { status: 400 })
+  }
+
+  try {
+    const target = await getPgPool().query<{ role: string | null }>(
+      `SELECT role FROM "user" WHERE id = $1`,
+      [userId]
+    )
+    if (target.rowCount === 0) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+    if (target.rows[0]?.role === 'admin') {
+      return NextResponse.json(
+        { error: 'Change this person to Member before deleting their account.' },
+        { status: 400 }
+      )
+    }
+
+    // `getAuth()` is typed as plain `betterAuth`, which drops the admin plugin's endpoints;
+    // removeUser is there at runtime because the plugin is registered in lib/better-auth.ts.
+    const adminApi = getAuth().api as unknown as {
+      removeUser: (args: { body: { userId: string }; headers: Headers }) => Promise<unknown>
+    }
+    await adminApi.removeUser({ body: { userId }, headers: request.headers })
+    console.info('Admin deleted user account', { deletedUserId: userId, by: session?.user?.id })
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    const status = (error as { statusCode?: number })?.statusCode
+    if (status && status >= 400 && status < 500) {
+      const message = (error as { message?: string })?.message || 'Could not delete this account'
+      return NextResponse.json({ error: message }, { status })
+    }
+    console.error('Failed to delete user:', error)
+    return NextResponse.json({ error: 'Failed to delete account' }, { status: 500 })
+  }
+}

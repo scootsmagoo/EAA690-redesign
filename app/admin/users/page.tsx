@@ -104,6 +104,81 @@ function RoleChangeButtons({
   )
 }
 
+/** Shown next to the email when the person never clicked their confirmation link. */
+function UnconfirmedTag() {
+  return (
+    <span
+      title="This person never clicked the link in their confirmation email. A mistyped address often looks like this."
+      className="ml-2 inline-flex items-center rounded-sm bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900"
+    >
+      Unconfirmed
+    </span>
+  )
+}
+
+/**
+ * "Delete account" with an inline are-you-sure step. Admin accounts must be changed to
+ * another role first (the API enforces this too), and no one can delete themselves.
+ */
+function DeleteAccountControl({
+  user,
+  confirming,
+  busy,
+  onAsk,
+  onCancel,
+  onConfirm,
+}: {
+  user: User
+  confirming: boolean
+  busy: boolean
+  onAsk: () => void
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  if (user.role === 'admin') {
+    return <p className="mt-2 text-xs text-gray-400">To delete this account, change it to Member first.</p>
+  }
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={onAsk}
+        className="mt-2 text-xs font-medium text-red-700 hover:text-red-900 hover:underline"
+      >
+        Delete account
+      </button>
+    )
+  }
+  return (
+    <div role="group" aria-label="Confirm account deletion" className="mt-2 rounded-md border border-red-200 bg-red-50 p-3">
+      <p className="text-xs text-red-900">
+        Delete <strong className="font-semibold wrap-break-word">{user.name || user.email}</strong>
+        {user.name && <span className="wrap-break-word"> ({user.email})</span>}? They&apos;ll be signed
+        out and the account removed. This can&apos;t be undone; payment records in Stripe aren&apos;t affected.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onConfirm}
+          className="rounded-sm bg-red-700 px-3 py-1 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+        >
+          {busy ? 'Deleting…' : 'Yes, delete'}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          autoFocus
+          onClick={onCancel}
+          className="rounded-sm border border-gray-300 bg-white px-3 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function UserManagementInner() {
   const { data: session } = useSession()
   const router = useRouter()
@@ -112,6 +187,8 @@ function UserManagementInner() {
   const [error, setError] = useState('')
   const [updating, setUpdating] = useState<string | null>(null)
   const [toast, setToast] = useState('')
+  const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
 
   const fetchUsers = useCallback(async () => {
     setLoading(true)
@@ -158,6 +235,42 @@ function UserManagementInner() {
     } finally {
       setUpdating(null)
     }
+  }
+
+  async function handleDelete(user: User) {
+    setDeleting(user.id)
+    setToast('')
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to delete account')
+      setUsers((prev) => prev.filter((u) => u.id !== user.id))
+      setConfirmingDelete(null)
+      setToast(`Deleted the account for ${user.email}`)
+      setTimeout(() => setToast(''), 4000)
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'Delete failed')
+      setTimeout(() => setToast(''), 5000)
+    } finally {
+      setDeleting(null)
+    }
+  }
+
+  function deleteControl(user: User) {
+    return (
+      <DeleteAccountControl
+        user={user}
+        confirming={confirmingDelete === user.id}
+        busy={deleting === user.id}
+        onAsk={() => setConfirmingDelete(user.id)}
+        onCancel={() => setConfirmingDelete(null)}
+        onConfirm={() => handleDelete(user)}
+      />
+    )
   }
 
   return (
@@ -237,7 +350,10 @@ function UserManagementInner() {
                       {user.name || '—'}
                       {isSelf && <span className="ml-2 text-xs text-eaa-light-blue">(you)</span>}
                     </div>
-                    <div className="text-xs text-gray-500 wrap-break-word">{user.email}</div>
+                    <div className="text-xs text-gray-500 wrap-break-word">
+                      {user.email}
+                      {!user.emailVerified && <UnconfirmedTag />}
+                    </div>
                   </div>
                   <div className="shrink-0">
                     <RoleBadge role={currentRole} />
@@ -254,6 +370,7 @@ function UserManagementInner() {
                         disabled={updating === user.id}
                         onChange={(role) => handleRoleChange(user.id, role)}
                       />
+                      {deleteControl(user)}
                     </>
                   )}
                 </div>
@@ -269,7 +386,7 @@ function UserManagementInner() {
                 <SortableTh columns={USER_SORT_COLUMNS} keys={['name', 'email']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
                 <SortableTh columns={USER_SORT_COLUMNS} keys={['role']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
                 <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Change Role
+                  Manage
                 </th>
                 <SortableTh columns={USER_SORT_COLUMNS} keys={['joined']} sort={sort} onSort={toggle} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" />
               </tr>
@@ -288,7 +405,10 @@ function UserManagementInner() {
                           <span className="ml-2 text-xs text-eaa-light-blue">(you)</span>
                         )}
                       </div>
-                      <div className="text-xs text-gray-500">{user.email}</div>
+                      <div className="text-xs text-gray-500">
+                        {user.email}
+                        {!user.emailVerified && <UnconfirmedTag />}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <RoleBadge role={currentRole} />
@@ -297,11 +417,14 @@ function UserManagementInner() {
                       {isSelf ? (
                         <span className="text-xs text-gray-400 italic">Cannot change own role</span>
                       ) : (
-                        <RoleChangeButtons
-                          currentRole={currentRole}
-                          disabled={isUpdating}
-                          onChange={(role) => handleRoleChange(user.id, role)}
-                        />
+                        <>
+                          <RoleChangeButtons
+                            currentRole={currentRole}
+                            disabled={isUpdating}
+                            onChange={(role) => handleRoleChange(user.id, role)}
+                          />
+                          {deleteControl(user)}
+                        </>
                       )}
                     </td>
                     <td className="px-6 py-4 text-xs text-gray-500">
