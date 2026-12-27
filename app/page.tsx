@@ -32,7 +32,7 @@ const FALLBACK_PROGRAMS: HomeProgramCard[] = [
     name: 'Aviation Summer Camp',
     description: 'A week-long immersive STEM aviation program for youth 12–18 at Gwinnett County Airport.',
     href: '/programs/summer-camp',
-    cta: 'Join the Waitlist',
+    cta: 'Learn More',
   },
   {
     icon: '🎓',
