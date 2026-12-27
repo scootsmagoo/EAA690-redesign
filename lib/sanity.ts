@@ -2,6 +2,7 @@ import { createClient, type SanityClient } from '@sanity/client'
 import imageUrlBuilder from '@sanity/image-url'
 import type { SanityImageSource } from '@sanity/image-url'
 import { isRetiredProgramSlug } from '@/lib/program-nav-fallback'
+import { splitRichText, splitRichTextRows, type RichTextBlocks } from '@/lib/rich-text'
 
 let _client: SanityClient | null | undefined
 
@@ -100,7 +101,7 @@ export async function getNewsArticles(limit?: number) {
     useCdn: false,
   })
   const limitClause = limit ? `[0...${limit}]` : ''
-  return freshClient.fetch(`
+  const data = await freshClient.fetch(`
     *[_type == "newsArticle"] | order(publishedAt desc) ${limitClause} {
       _id,
       title,
@@ -111,6 +112,7 @@ export async function getNewsArticles(limit?: number) {
       author
     }
   `)
+  return splitRichTextRows(data, ['excerpt'])
 }
 
 // Fetch a single news article by slug
@@ -122,7 +124,7 @@ export async function getNewsArticleBySlug(slug: string) {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(
+  const data = await freshClient.fetch(
     `
     *[_type == "newsArticle" && slug.current == $slug][0] {
       _id,
@@ -137,6 +139,7 @@ export async function getNewsArticleBySlug(slug: string) {
   `,
     { slug }
   )
+  return splitRichText(data, ['excerpt'])
 }
 
 /** Slugs for static generation (no CDN so build sees all published slugs). */
@@ -165,7 +168,7 @@ export async function getHomePage() {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(`
+  const data = await freshClient.fetch(`
     *[_type == "homePage" && _id == "homePage"][0] {
       _id,
       heroHeadline,
@@ -198,6 +201,9 @@ export async function getHomePage() {
       seo
     }
   `)
+  const home = splitRichText(data, ['programsSectionSubtitle'])
+  if (home?.programCards) home.programCards = splitRichTextRows(home.programCards, ['description'])
+  return home
 }
 
 /** Singleton news page settings (Studio → News Page). */
@@ -221,7 +227,7 @@ export async function getNewsPage() {
 export async function getSiteSettings() {
   const client = getSanityClient()
   if (!client) return null
-  return client.fetch(`
+  const data = await client.fetch(`
     *[_type == "siteSettings"][0] {
       siteName,
       tagline,
@@ -241,6 +247,11 @@ export async function getSiteSettings() {
       formNotifications
     }
   `)
+  const settings = splitRichText(data, ['missionStatement'])
+  if (settings?.siteAnnouncement) {
+    settings.siteAnnouncement = splitRichText(settings.siteAnnouncement, ['message'])
+  }
+  return settings
 }
 
 const newsletterIssuePdfProjection = `
@@ -277,11 +288,12 @@ export async function getNewsletterIssues() {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(`
+  const data = await freshClient.fetch(`
     *[_type == "newsletterIssue"] | order(issueDate desc) {
       ${newsletterIssueListProjection}
     }
   `)
+  return splitRichTextRows(data, ['excerpt'])
 }
 
 /** Latest issue for home hero and “current” links. */
@@ -292,7 +304,7 @@ export async function getLatestNewsletterIssue() {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(
+  const data = await freshClient.fetch(
     `
     *[_type == "newsletterIssue"] | order(issueDate desc) [0] {
       ${newsletterIssueListProjection},
@@ -302,6 +314,7 @@ export async function getLatestNewsletterIssue() {
     }
   `
   )
+  return splitRichText(data, ['excerpt'])
 }
 
 /** Single issue by slug (detail page). */
@@ -312,7 +325,7 @@ export async function getNewsletterIssueBySlug(slug: string) {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(
+  const data = await freshClient.fetch(
     `
     *[_type == "newsletterIssue" && slug.current == $slug][0] {
       ${newsletterIssueListProjection},
@@ -330,6 +343,11 @@ export async function getNewsletterIssueBySlug(slug: string) {
   `,
     { slug }
   )
+  const issue = splitRichText(data, ['excerpt'])
+  if (issue?.tableOfContents) {
+    issue.tableOfContents = splitRichTextRows(issue.tableOfContents, ['summary'])
+  }
+  return issue
 }
 
 /**
@@ -390,7 +408,7 @@ export async function getNewsletterSections() {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(`
+  const data = await freshClient.fetch(`
     *[_type == "newsletterSection" && defined(slug.current)] | order(coalesce(order, 999) asc, title asc) {
       _id,
       title,
@@ -398,6 +416,7 @@ export async function getNewsletterSections() {
       description
     }
   `)
+  return splitRichTextRows(data, ['description'])
 }
 
 /** Section slugs for generateStaticParams on /newsletter/sections/[slug]. */
@@ -423,7 +442,7 @@ export async function getNewsletterSectionBySlug(slug: string) {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(
+  const data = await freshClient.fetch(
     `
     *[_type == "newsletterSection" && slug.current == $slug][0]{
       _id,
@@ -441,6 +460,9 @@ export async function getNewsletterSectionBySlug(slug: string) {
   `,
     { slug }
   )
+  const section = splitRichText(data, ['description'])
+  if (section?.issues) section.issues = splitRichTextRows(section.issues, ['excerpt'])
+  return section
 }
 
 /** Singleton: /newsletter page settings (hero image, title, tagline, intro). */
@@ -451,7 +473,7 @@ export async function getNewsletterPage() {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(`
+  const data = await freshClient.fetch(`
     *[_type == "newsletterPage" && _id == "newsletterPage"][0] {
       _id,
       heroImage {
@@ -470,13 +492,14 @@ export async function getNewsletterPage() {
       seoDescription
     }
   `)
+  return splitRichText(data, ['intro', 'subscribeBlurb'])
 }
 
 // Fetch board members
 export async function getBoardMembers() {
   const client = getSanityClient()
   if (!client) return []
-  return client.fetch(`
+  const data = await client.fetch(`
     *[_type == "boardMember"] | order(order asc) {
       _id,
       name,
@@ -486,6 +509,7 @@ export async function getBoardMembers() {
       email
     }
   `)
+  return splitRichTextRows(data, ['bio'])
 }
 
 /** Singleton: /kudos page settings (hero image, title, tagline, intro). */
@@ -496,7 +520,7 @@ export async function getKudosPage() {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(`
+  const data = await freshClient.fetch(`
     *[_type == "kudosPage" && _id == "kudosPage"][0] {
       _id,
       heroImage {
@@ -514,13 +538,14 @@ export async function getKudosPage() {
       seoDescription
     }
   `)
+  return splitRichText(data, ['intro'])
 }
 
 // Fetch all kudos entries (sorted by manual order, then date desc)
 export async function getKudos() {
   const client = getSanityClient()
   if (!client) return []
-  return client.fetch(`
+  const data = await client.fetch(`
     *[_type == "kudos"] | order(order asc, date desc) {
       _id,
       name,
@@ -533,6 +558,7 @@ export async function getKudos() {
       "galleryCount": count(gallery)
     }
   `)
+  return splitRichTextRows(data, ['excerpt'])
 }
 
 /** Slugs for generateStaticParams on /kudos/[slug]. */
@@ -554,7 +580,7 @@ export async function getKudosSlugs() {
 export async function getKudosBySlug(slug: string) {
   const client = getSanityClient()
   if (!client) return null
-  return client.fetch(
+  const data = await client.fetch(
     `
     *[_type == "kudos" && slug.current == $slug][0] {
       _id,
@@ -573,6 +599,7 @@ export async function getKudosBySlug(slug: string) {
   `,
     { slug }
   )
+  return splitRichText(data, ['excerpt'])
 }
 
 // Store: categories for filters (create documents in Studio → Store Categories)
@@ -604,7 +631,7 @@ export async function getMediaPage() {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(`
+  const data = await freshClient.fetch(`
     *[_type == "mediaPage" && _id == "mediaPage"][0] {
       _id,
       heroImage,
@@ -613,6 +640,7 @@ export async function getMediaPage() {
       pageDescription
     }
   `)
+  return splitRichText(data, ['pageDescription'])
 }
 
 /** All media galleries (newest first) for the /media index listing. */
@@ -646,7 +674,7 @@ export async function getMediaGalleryBySlug(slug: string) {
     apiVersion: '2024-01-01',
     useCdn: false,
   })
-  return freshClient.fetch(
+  const data = await freshClient.fetch(
     `
     *[_type == "mediaGallery" && slug.current == $slug][0] {
       _id,
@@ -670,6 +698,7 @@ export async function getMediaGalleryBySlug(slug: string) {
   `,
     { slug }
   )
+  return splitRichText(data, ['videoSubtitle'])
 }
 
 /** Slugs for generateStaticParams on the detail page. */
@@ -799,7 +828,12 @@ export async function getProgramNavItems(): Promise<ProgramNavRow[]> {
   )
 }
 
-export type ProgramIndexRow = { name: string; href: string; description: string }
+export type ProgramIndexRow = {
+  name: string
+  href: string
+  description: string
+  descriptionRich?: RichTextBlocks
+}
 
 export async function getProgramsIndexList(): Promise<ProgramIndexRow[]> {
   return safeProgramQuery(
@@ -809,6 +843,7 @@ export async function getProgramsIndexList(): Promise<ProgramIndexRow[]> {
         Array<{
           title: string
           shortDescription?: string | null
+          shortDescriptionRich?: RichTextBlocks
           slug: { current?: string } | null
         }>
       >(`
@@ -818,13 +853,18 @@ export async function getProgramsIndexList(): Promise<ProgramIndexRow[]> {
       slug
     }
   `)
-      return (rows ?? [])
+      return splitRichTextRows(rows ?? [], ['shortDescription'])
         .map((r) => {
           const slug = r.slug?.current?.trim()
           if (!slug || isRetiredProgramSlug(slug)) return null
           const name = r.title?.trim() || slug
           const description = (r.shortDescription?.trim() || '').trim() || 'Chapter aviation program.'
-          return { name, href: `/programs/${slug}`, description }
+          return {
+            name,
+            href: `/programs/${slug}`,
+            description,
+            ...(r.shortDescriptionRich ? { descriptionRich: r.shortDescriptionRich } : {}),
+          }
         })
         .filter(Boolean) as ProgramIndexRow[]
     },

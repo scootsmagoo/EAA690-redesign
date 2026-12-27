@@ -195,13 +195,19 @@ export default async function ProgramPageSections({ sections }: { sections: unkn
         nodes.push(
           <div key={k} className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             {cols.map((col: unknown, i: number) => {
-              const c = col as { title?: string; body?: string }
+              const c = col as { title?: string; body?: string | PortableTextBlock[] }
               const title = typeof c.title === 'string' ? c.title : ''
-              const body = typeof c.body === 'string' ? c.body : ''
               return (
                 <div key={`${k}-c${i}`} className="bg-eaa-blue text-white p-6 rounded-lg">
                   {title ? <h2 className="text-xl font-bold mb-3">{title}</h2> : null}
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{body}</p>
+                  {Array.isArray(c.body) ? (
+                    <div className="text-sm [&>*:last-child]:mb-0">
+                      <ProgramPortableText value={c.body} variant="onDark" />
+                    </div>
+                  ) : (
+                    // Plain text from before this field had a formatting toolbar.
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{c.body}</p>
+                  )}
                 </div>
               )
             })}

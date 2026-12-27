@@ -1,22 +1,4 @@
-const programsIntroBlock = {
-  type: 'block',
-  styles: [{ title: 'Normal', value: 'normal' }],
-  lists: [],
-  marks: {
-    decorators: [
-      { title: 'Strong', value: 'strong' },
-      { title: 'Emphasis', value: 'em' },
-    ],
-    annotations: [
-      {
-        name: 'link',
-        type: 'object',
-        title: 'Link',
-        fields: [{ name: 'href', type: 'string', title: 'URL or path' }],
-      },
-    ],
-  },
-}
+import { pageText } from './richText'
 
 /** Singleton: /programs index intro and title */
 export default {
@@ -35,7 +17,7 @@ export default {
       name: 'intro',
       title: 'Introduction',
       type: 'array',
-      of: [programsIntroBlock],
+      of: [pageText],
       description: 'Shown below the main heading on /programs.',
     },
   ],

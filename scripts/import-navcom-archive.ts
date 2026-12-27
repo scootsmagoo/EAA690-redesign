@@ -38,6 +38,7 @@
  */
 
 import { config } from 'dotenv'
+import { plainToRichText } from '../lib/rich-text'
 import { createClient } from '@sanity/client'
 import path from 'path'
 import fs from 'fs'
@@ -260,7 +261,7 @@ async function upsertIssue(
     pdfUrl: issue.pdfUrl,
   }
   if (issue.volumeLabel) docFields.volumeLabel = issue.volumeLabel
-  if (issue.excerpt) docFields.excerpt = issue.excerpt
+  if (issue.excerpt) docFields.excerpt = plainToRichText(issue.excerpt)
   if (typeof issue.pageCount === 'number') docFields.pageCount = issue.pageCount
   if (typeof issue.featured === 'boolean') docFields.featured = issue.featured
   if (sections.length > 0) docFields.sections = sections
@@ -277,7 +278,7 @@ async function upsertIssue(
         issueDate: docFields.issueDate,
         pdfUrl: docFields.pdfUrl,
         ...(issue.volumeLabel ? { volumeLabel: issue.volumeLabel } : {}),
-        ...(issue.excerpt ? { excerpt: issue.excerpt } : {}),
+        ...(issue.excerpt ? { excerpt: plainToRichText(issue.excerpt) } : {}),
         ...(typeof issue.pageCount === 'number' ? { pageCount: issue.pageCount } : {}),
         ...(typeof issue.featured === 'boolean' ? { featured: issue.featured } : {}),
         ...(sections.length > 0 ? { sections } : {}),

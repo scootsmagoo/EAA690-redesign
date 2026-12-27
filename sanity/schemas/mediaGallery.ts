@@ -4,41 +4,7 @@
 //   videoEmbed : YouTube / Vimeo embed with optional text
 
 import { MediaGalleryImagesInput } from '../components/MediaGalleryImagesInput'
-
-/** Shared block definition for rich description (with hyperlink annotation). */
-const richDescriptionBlock = {
-  type: 'block',
-  styles: [
-    { title: 'Normal', value: 'normal' },
-    { title: 'Heading 3', value: 'h3' },
-    { title: 'Heading 4', value: 'h4' },
-  ],
-  lists: [
-    { title: 'Bullet', value: 'bullet' },
-    { title: 'Numbered', value: 'number' },
-  ],
-  marks: {
-    decorators: [
-      { title: 'Strong', value: 'strong' },
-      { title: 'Emphasis', value: 'em' },
-    ],
-    annotations: [
-      {
-        name: 'link',
-        type: 'object',
-        title: 'Link',
-        fields: [
-          {
-            name: 'href',
-            type: 'string',
-            title: 'URL or internal path',
-            description: 'e.g. https://eaa690.org or /programs/young-eagles',
-          },
-        ],
-      },
-    ],
-  },
-}
+import { sectionText, shortText } from './richText'
 
 /** Image with alt text and optional caption. */
 const galleryImage = {
@@ -117,15 +83,15 @@ export default {
       title: 'Plain-text description',
       type: 'text',
       rows: 4,
-      description: 'Short summary shown on the index card and above the gallery.',
+      description: 'Short plain summary for the index card and search engines. It also shows above the gallery when the rich description below is empty.',
     },
     {
       name: 'richDescription',
       title: 'Rich description (WYSIWYG)',
       type: 'array',
-      of: [richDescriptionBlock],
+      of: [sectionText],
       description:
-        'Full formatted description with bold, italic, headings, lists, and hyperlinks. Shown above the gallery on the detail page.',
+        'Full formatted description: headings, lists, quotes, links, bold, italic, underline and strikethrough. Shown above the gallery on the detail page.',
     },
 
     // ── Display type ───────────────────────────────────────────────────────────
@@ -191,8 +157,8 @@ export default {
     {
       name: 'videoSubtitle',
       title: 'Video subtitle',
-      type: 'text',
-      rows: 2,
+      type: 'array',
+      of: [shortText],
       description: 'Optional subheading shown directly under the video title.',
       hidden: ({ parent }: { parent?: { displayType?: string } }) =>
         parent?.displayType !== 'videoEmbed',

@@ -3,7 +3,13 @@ import { createClient } from '@sanity/client'
 import { getAuth } from '@/lib/better-auth'
 import { urlFor } from '@/lib/sanity'
 import type { SanityImageSource } from '@sanity/image-url'
-import { normalizeProgramForms, type ProgramFormSlot, type ProgramFormSlotKey } from '@/lib/program-availability'
+import {
+  MAX_PROGRAM_CLOSED_MESSAGE_LENGTH,
+  normalizeProgramForms,
+  type ProgramFormSlot,
+  type ProgramFormSlotKey,
+} from '@/lib/program-availability'
+import { keepFormattingIfUnchanged, richTextToPlain } from '@/lib/rich-text'
 import {
   normalizeFormNotificationsConfig,
   type FormNotificationsConfig,
@@ -64,7 +70,7 @@ type SiteSettingsPayload = {
   socialLinks?: SocialLinks
   siteAnnouncement?: {
     enabled?: boolean
-    message?: string
+    message?: unknown
     linkUrl?: string
     linkText?: string
     style?: string
@@ -107,31 +113,44 @@ function buildFormNotificationsForSanity(config: FormNotificationsConfig) {
   }
 }
 
-function buildProgramFormsForSanity(slots: Record<ProgramFormSlotKey, ProgramFormSlot>) {
+/**
+ * `stored` is what Sanity holds now: closed messages can be formatted in the Studio, and this
+ * form only edits their words.
+ */
+function buildProgramFormsForSanity(
+  slots: Record<ProgramFormSlotKey, ProgramFormSlot>,
+  stored: Partial<Record<ProgramFormSlotKey, { closedMessage?: unknown }>> | null | undefined
+) {
+  const closedMessage = (key: ProgramFormSlotKey) =>
+    keepFormattingIfUnchanged(
+      stored?.[key]?.closedMessage,
+      slots[key].closedMessage,
+      MAX_PROGRAM_CLOSED_MESSAGE_LENGTH
+    )
   return {
     youthAviation: {
       registrationOpen: slots.youthAviation.registrationOpen,
       documentsVisible: slots.youthAviation.documentsVisible,
-      closedMessage: slots.youthAviation.closedMessage,
+      closedMessage: closedMessage('youthAviation'),
     },
     scholarship: {
       registrationOpen: slots.scholarship.registrationOpen,
       documentsVisible: slots.scholarship.documentsVisible,
-      closedMessage: slots.scholarship.closedMessage,
+      closedMessage: closedMessage('scholarship'),
     },
     summerCamp: {
       registrationOpen: slots.summerCamp.registrationOpen,
-      closedMessage: slots.summerCamp.closedMessage,
+      closedMessage: closedMessage('summerCamp'),
     },
     vmcImc: {
       registrationOpen: slots.vmcImc.registrationOpen,
-      closedMessage: slots.vmcImc.closedMessage,
+      closedMessage: closedMessage('vmcImc'),
     },
     // Outreach (Heidi / event requests) — schema field exists; previously
     // editable only via Sanity Studio, now also from this admin form.
     outreach: {
       registrationOpen: slots.outreach.registrationOpen,
-      closedMessage: slots.outreach.closedMessage,
+      closedMessage: closedMessage('outreach'),
     },
   }
 }
@@ -231,7 +250,7 @@ export async function GET(request: NextRequest) {
             },
             siteAnnouncement: {
               enabled: ann?.enabled === true,
-              message: ann?.message ?? '',
+              message: richTextToPlain(ann?.message),
               linkUrl: ann?.linkUrl ?? '',
               linkText: ann?.linkText ?? '',
               style: ANNOUNCEMENT_STYLES.has(String(ann?.style))
@@ -291,7 +310,6 @@ export async function PATCH(request: NextRequest) {
   const sa = b.siteAnnouncement as Record<string, unknown> | undefined
 
   const programFormsNormalized = normalizeProgramForms(b.programForms)
-  const programForms = buildProgramFormsForSanity(programFormsNormalized)
 
   const formNotificationsNormalized = normalizeFormNotificationsConfig(b.formNotifications)
   const formNotifications = buildFormNotificationsForSanity(formNotificationsNormalized)
@@ -305,9 +323,7 @@ export async function PATCH(request: NextRequest) {
     breakfastPrice: trimStr(b.breakfastPrice),
     breakfastTime: trimStr(b.breakfastTime),
     socialLinks,
-    siteAnnouncement,
     storeSectionVisible: b.storeSectionVisible !== false,
-    programForms,
     formNotifications,
   }
   if (newsletterUrl) {
@@ -319,11 +335,25 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const client = getSanityWriteClient()
-    const exists = await client.fetch<boolean>(`defined(*[_id == $id][0]._id)`, {
-      id: SITE_SETTINGS_ID,
-    })
+    const stored = await client.fetch<Pick<
+      SiteSettingsPayload,
+      'siteAnnouncement' | 'programForms'
+    > | null>(`*[_id == $id][0]{ siteAnnouncement, programForms }`, { id: SITE_SETTINGS_ID })
 
-    if (!exists) {
+    // These can carry formatting from the Studio; keep it when the words didn't change here.
+    setFields.siteAnnouncement = {
+      ...siteAnnouncement,
+      message: keepFormattingIfUnchanged(
+        stored?.siteAnnouncement?.message,
+        trimStr(siteAnnouncement.message)
+      ),
+    }
+    setFields.programForms = buildProgramFormsForSanity(
+      programFormsNormalized,
+      stored?.programForms as Parameters<typeof buildProgramFormsForSanity>[1]
+    )
+
+    if (!stored) {
       /** First save: create the Site Settings singleton (avoids HTTP 404, which looks like a missing API route). */
       const createDoc: Record<string, unknown> = {
         _id: SITE_SETTINGS_ID,

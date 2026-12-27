@@ -1,6 +1,8 @@
 // Singleton: NAVCOM newsletter page settings (hero image, title, tagline, intro).
 // Mirrors the kudosPage / newsPage pattern so editors can update the
 // /newsletter hero & messaging without code changes.
+import { shortText, startingText } from './richText'
+
 export default {
   name: 'newsletterPage',
   title: 'NAVCOM Page',
@@ -47,19 +49,21 @@ export default {
     {
       name: 'intro',
       title: 'Intro paragraph',
-      type: 'text',
-      rows: 4,
-      initialValue:
-        'NAVCOM is the official newsletter of EAA Chapter 690, published monthly with chapter news, programs, member stories, and aviation features. Browse recent issues below — read each issue on the web or download the original PDF.',
+      type: 'array',
+      of: [shortText],
+      initialValue: startingText(
+        'NAVCOM is the official newsletter of EAA Chapter 690, published monthly with chapter news, programs, member stories, and aviation features. Browse recent issues below — read each issue on the web or download the original PDF.'
+      ),
       description: 'Paragraph shown under the tagline.',
     },
     {
       name: 'subscribeBlurb',
       title: 'Subscribe blurb (above the inline subscribe CTA)',
-      type: 'text',
-      rows: 2,
-      initialValue:
-        'Want NAVCOM in your inbox each month? Subscribe to our chapter mailing list — no spam, just aviation.',
+      type: 'array',
+      of: [shortText],
+      initialValue: startingText(
+        'Want NAVCOM in your inbox each month? Subscribe to our chapter mailing list — no spam, just aviation.'
+      ),
     },
     {
       name: 'seoTitle',

@@ -2,6 +2,9 @@
 // many issues (e.g. "President's Column", "Young Eagles", "Classifieds").
 // Editors tag each NAVCOM issue with the sections it contains; readers can
 // browse the archive by section at /newsletter/sections/[slug].
+import { richTextToPlain } from '@/lib/rich-text'
+import { richTextRule, shortText } from './richText'
+
 export default {
   name: 'newsletterSection',
   title: 'NAVCOM Section',
@@ -24,10 +27,10 @@ export default {
     {
       name: 'description',
       title: 'Description',
-      type: 'text',
-      rows: 3,
+      type: 'array',
+      of: [shortText],
       description: 'Short description shown on the section\'s archive page.',
-      validation: (Rule: any) => Rule.max(280),
+      validation: richTextRule({ max: 280 }),
     },
     {
       name: 'order',
@@ -51,7 +54,10 @@ export default {
   preview: {
     select: {
       title: 'title',
-      subtitle: 'description',
+      description: 'description',
+    },
+    prepare({ title, description }: { title?: string; description?: unknown }) {
+      return { title, subtitle: richTextToPlain(description) }
     },
   },
 }

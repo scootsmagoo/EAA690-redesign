@@ -67,6 +67,7 @@ export default async function ProgramFormBlock({ sectionHeading, intro, formKey 
         <ProgramRegistrationClosed
           title="Online submissions unavailable"
           message={slot.closedMessage || undefined}
+          messageRich={slot.closedMessageRich}
         />
       )}
     </div>

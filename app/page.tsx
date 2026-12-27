@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { PortableText } from '@portabletext/react'
 import CookieBanner from '@/components/CookieBanner'
 import HangarCam from '@/components/HangarCam'
 import MissionStatement from '@/components/MissionStatement'
+import RichText from '@/components/RichText'
+import { richTextComponents } from '@/components/rich-text-components'
 import LatestNavcomCard from '@/components/newsletter/LatestNavcomCard'
 import { getHomePage, getLatestNewsletterIssue, getSiteSettings, urlFor } from '@/lib/sanity'
-import { isSafeSiteHref, safePortableTextLinkHref } from '@/lib/search-safety'
+import { isSafeSiteHref } from '@/lib/search-safety'
+import type { RichTextBlocks } from '@/lib/rich-text'
 import { resolveMissionStatement } from '@/lib/site-settings-display'
 import type { HomePageContent, HomeProgramCard } from '@/lib/sanity-types'
 
@@ -71,79 +73,50 @@ function blockHasContent(blocks: unknown[] | undefined): boolean {
   return Array.isArray(blocks) && blocks.length > 0
 }
 
-const portableTextComponents = {
-  types: {
-    image: ({ value }: { value: Parameters<typeof urlFor>[0] }) => {
-      const src = urlFor(value).width(900).fit('max').url()
-      const alt = (value as { alt?: string }).alt?.trim() ?? ''
-      return (
-        <figure className="my-6">
-          <Image
-            src={src}
-            alt={alt}
-            width={900}
-            height={600}
-            className="rounded-lg w-full object-cover"
-          />
-        </figure>
-      )
-    },
-  },
-  block: {
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="text-lg text-gray-700 mb-4 leading-relaxed">{children}</p>
-    ),
-    h2: ({ children }: { children?: ReactNode }) => (
-      <h2 className="text-2xl font-bold text-eaa-blue mt-6 mb-3">{children}</h2>
-    ),
-    h3: ({ children }: { children?: ReactNode }) => (
-      <h3 className="text-xl font-bold text-eaa-blue mt-4 mb-2">{children}</h3>
-    ),
-    h4: ({ children }: { children?: ReactNode }) => (
-      <h4 className="text-lg font-bold text-eaa-blue mt-3 mb-2">{children}</h4>
-    ),
-    blockquote: ({ children }: { children?: ReactNode }) => (
-      <blockquote className="border-l-4 border-eaa-yellow pl-4 italic text-gray-600 my-4">{children}</blockquote>
-    ),
-  },
-  marks: {
-    strong: ({ children }: { children?: ReactNode }) => <strong className="font-semibold">{children}</strong>,
-    link: ({ children, value }: { children?: ReactNode; value?: { href?: string } }) => {
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) {
-        return <span className="underline decoration-gray-400">{children}</span>
-      }
-      if (safe.startsWith('http://') || safe.startsWith('https://')) {
-        return (
-          <a href={safe} className="text-eaa-blue underline" target="_blank" rel="noopener noreferrer">
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link href={safe} className="text-eaa-blue underline">
-          {children}
-        </Link>
-      )
-    },
+const homeTextTypes = {
+  image: ({ value }: { value: Parameters<typeof urlFor>[0] }) => {
+    const src = urlFor(value).width(900).fit('max').url()
+    const alt = (value as { alt?: string }).alt?.trim() ?? ''
+    return (
+      <figure className="my-6">
+        <Image
+          src={src}
+          alt={alt}
+          width={900}
+          height={600}
+          className="rounded-lg w-full object-cover"
+        />
+      </figure>
+    )
   },
 }
 
-const spotlightPortableComponents = {
-  ...portableTextComponents,
-  block: {
-    ...portableTextComponents.block,
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="text-gray-700 mb-4 leading-relaxed">{children}</p>
-    ),
-    h3: ({ children }: { children?: ReactNode }) => (
-      <h3 className="text-lg font-bold text-eaa-blue mt-6 mb-2">{children}</h3>
-    ),
-    h4: ({ children }: { children?: ReactNode }) => (
-      <h4 className="text-base font-bold text-eaa-blue mt-4 mb-2">{children}</h4>
-    ),
+// The page is an H1 plus section H2s, so the Studio offers only Heading 3/4 here.
+const portableTextComponents = richTextComponents(
+  {
+    normal: 'text-lg text-gray-700 mb-4 leading-relaxed',
+    h2: 'text-2xl font-bold text-eaa-blue mt-6 mb-3',
+    h3: 'text-xl font-bold text-eaa-blue mt-4 mb-2',
+    h4: 'text-lg font-bold text-eaa-blue mt-3 mb-2',
+    bullet: 'list-disc pl-6 space-y-2 text-lg text-gray-700 mb-4',
+    number: 'list-decimal pl-6 space-y-2 text-lg text-gray-700 mb-4',
+    strong: 'font-semibold',
+    link: 'text-eaa-blue underline',
   },
-}
+  homeTextTypes
+)
+
+const spotlightPortableComponents = richTextComponents(
+  {
+    h2: 'text-2xl font-bold text-eaa-blue mt-6 mb-3',
+    h3: 'text-lg font-bold text-eaa-blue mt-6 mb-2',
+    h4: 'text-base font-bold text-eaa-blue mt-4 mb-2',
+    normal: 'text-gray-700 mb-4 leading-relaxed',
+    strong: 'font-semibold',
+    link: 'text-eaa-blue underline',
+  },
+  homeTextTypes
+)
 
 function DefaultHeroIntro() {
   return (
@@ -183,10 +156,12 @@ const HERO_PROGRAMS_PANEL_LIMIT = 4
 function HeroProgramsPanel({
   title,
   subtitle,
+  subtitleRich,
   programs,
 }: {
   title: string
   subtitle: string
+  subtitleRich?: RichTextBlocks
   programs: HomeProgramCard[]
 }) {
   const featured = programs.slice(0, HERO_PROGRAMS_PANEL_LIMIT)
@@ -194,7 +169,7 @@ function HeroProgramsPanel({
   return (
     <aside className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
       <h2 className="text-2xl font-bold text-eaa-blue mb-2">{title}</h2>
-      <p className="text-sm text-gray-700 leading-relaxed mb-5">{subtitle}</p>
+      <RichText rich={subtitleRich} text={subtitle} className="text-sm text-gray-700 leading-relaxed mb-5" />
       <ul className="space-y-4">
         {featured.map((program) => {
           const href = isSafeSiteHref(program.href!.trim()) ? program.href!.trim() : '/programs'
@@ -206,7 +181,11 @@ function HeroProgramsPanel({
                 </span>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-base font-bold text-eaa-blue leading-snug">{program.name}</h3>
-                  <p className="text-sm text-gray-600 leading-snug mt-0.5 line-clamp-2">{program.description}</p>
+                  <RichText
+                    rich={program.descriptionRich}
+                    text={program.description}
+                    className="text-sm text-gray-600 leading-snug mt-0.5 line-clamp-2"
+                  />
                   <Link
                     href={href}
                     aria-label={`${program.cta} — ${program.name}`}
@@ -296,7 +275,11 @@ export default async function Home() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
           <div>
             <h1 className="text-4xl font-bold text-eaa-blue mb-6">{heroHeadline}</h1>
-            <MissionStatement mission={mission} className="mb-6" />
+            <MissionStatement
+              mission={mission}
+              missionRich={siteSettings?.missionStatementRich}
+              className="mb-6"
+            />
             {blockHasContent(home?.heroIntro as unknown[] | undefined) ? (
               <div className="mb-4">
                 <PortableText value={home!.heroIntro as never} components={portableTextComponents} />
@@ -335,7 +318,12 @@ export default async function Home() {
                 />
               </div>
             ) : (
-              <HeroProgramsPanel title={programsTitle} subtitle={programsSubtitle} programs={programs} />
+              <HeroProgramsPanel
+                title={programsTitle}
+                subtitle={programsSubtitle}
+                subtitleRich={home?.programsSectionSubtitleRich}
+                programs={programs}
+              />
             )}
           </div>
         </div>

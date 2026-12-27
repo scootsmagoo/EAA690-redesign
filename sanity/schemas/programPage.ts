@@ -3,39 +3,7 @@
  * (alerts, rich cards, pricing, forms, etc.).
  */
 
-const programBlock = {
-  type: 'block',
-  styles: [
-    { title: 'Normal', value: 'normal' },
-    { title: 'Heading 3', value: 'h3' },
-    { title: 'Heading 4', value: 'h4' },
-  ],
-  lists: [
-    { title: 'Bullet', value: 'bullet' },
-    { title: 'Numbered', value: 'number' },
-  ],
-  marks: {
-    decorators: [
-      { title: 'Strong', value: 'strong' },
-      { title: 'Emphasis', value: 'em' },
-    ],
-    annotations: [
-      {
-        name: 'link',
-        type: 'object',
-        title: 'Link',
-        fields: [
-          {
-            name: 'href',
-            type: 'string',
-            title: 'URL or path',
-            description: 'https://… or an internal path like /privacy',
-          },
-        ],
-      },
-    ],
-  },
-}
+import { cardText, richTextRule, sectionText } from './richText'
 
 /**
  * Inline image embedded inside a Content card body. Editors can place an image
@@ -134,7 +102,7 @@ const programSectionAlert = {
       name: 'body',
       title: 'Body',
       type: 'array',
-      of: [programBlock],
+      of: [sectionText],
       validation: (Rule: any) => Rule.required(),
     },
   ],
@@ -161,7 +129,7 @@ const programSectionRich = {
       name: 'body',
       title: 'Body',
       type: 'array',
-      of: [programBlock, programInlineImage],
+      of: [sectionText, programInlineImage],
       validation: (Rule: any) => Rule.required(),
       description:
         'Use the “Insert” menu to add images that float beside the text (or sit centered/full-width). For dedicated side-by-side layouts, use the separate “Image + text” section instead.',
@@ -243,7 +211,7 @@ const programSectionImageText = {
       name: 'body',
       title: 'Body',
       type: 'array',
-      of: [programBlock],
+      of: [sectionText],
       validation: (Rule: any) => Rule.required(),
     },
   ],
@@ -277,9 +245,9 @@ const programSectionFeatureColumns = {
             {
               name: 'body',
               title: 'Body',
-              type: 'text',
-              rows: 5,
-              validation: (Rule: any) => Rule.required().max(4000),
+              type: 'array',
+              of: [sectionText],
+              validation: richTextRule({ required: true, max: 4000 }),
             },
           ],
           preview: {
@@ -314,7 +282,7 @@ const programSectionPdfLinks = {
       name: 'intro',
       title: 'Intro (optional)',
       type: 'array',
-      of: [programBlock],
+      of: [sectionText],
     },
     {
       name: 'links',
@@ -376,7 +344,7 @@ const programSectionPricing = {
       name: 'intro',
       title: 'Intro (optional)',
       type: 'array',
-      of: [programBlock],
+      of: [sectionText],
     },
     {
       name: 'tiers',
@@ -434,7 +402,7 @@ const programSectionForm = {
       name: 'intro',
       title: 'Intro (optional)',
       type: 'array',
-      of: [programBlock],
+      of: [sectionText],
       description: 'Shown above the form. Link to /privacy if you explain data use.',
     },
     {
@@ -555,7 +523,7 @@ const programSectionCta = {
       name: 'body',
       title: 'Body',
       type: 'array',
-      of: [programBlock],
+      of: [sectionText],
     },
     {
       name: 'buttons',
@@ -667,10 +635,10 @@ export default {
     {
       name: 'shortDescription',
       title: 'Short description (programs index)',
-      type: 'text',
-      rows: 2,
-      validation: (Rule: any) => Rule.max(400),
-      description: 'Shown on /programs card grid.',
+      type: 'array',
+      of: [cardText],
+      validation: richTextRule({ max: 400 }),
+      description: 'Shown on /programs card grid. No links here: the whole card already links to the program.',
     },
     {
       name: 'showOnProgramsIndex',

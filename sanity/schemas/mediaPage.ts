@@ -1,4 +1,6 @@
 // Singleton: settings and hero content for the /media index page
+import { shortText } from './richText'
+
 export default {
   name: 'mediaPage',
   title: 'Media Page',
@@ -36,8 +38,8 @@ export default {
     {
       name: 'pageDescription',
       title: 'Page description',
-      type: 'text',
-      rows: 3,
+      type: 'array',
+      of: [shortText],
       description: 'Short introductory text shown under the page title.',
     },
   ],

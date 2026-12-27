@@ -1,3 +1,5 @@
+import { shortText } from './richText'
+
 // Board member schema
 export default {
   name: 'boardMember',
@@ -24,8 +26,8 @@ export default {
     {
       name: 'bio',
       title: 'Bio',
-      type: 'text',
-      rows: 4,
+      type: 'array',
+      of: [shortText],
     },
     {
       name: 'image',

@@ -1,4 +1,6 @@
 import Image from 'next/image'
+import RichText from '@/components/RichText'
+import type { RichTextBlocks } from '@/lib/rich-text'
 import { getBoardMembers, urlFor } from '@/lib/sanity'
 
 interface NormalizedMember {
@@ -7,6 +9,7 @@ interface NormalizedMember {
   title: string
   imageSrc: string | null
   bio: string
+  bioRich?: RichTextBlocks
 }
 
 // Static fallback — used when Sanity has no boardMember documents yet
@@ -81,6 +84,7 @@ export default async function BoardPage() {
         title: m.role,
         imageSrc: m.image ? urlFor(m.image).width(600).auto('format').url() : null,
         bio: m.bio ?? '',
+        bioRich: m.bioRich,
       }))
     }
   } catch {
@@ -108,7 +112,11 @@ export default async function BoardPage() {
             )}
             <h2 className="text-xl font-bold text-eaa-blue">{member.name}</h2>
             <p className="text-eaa-light-blue font-semibold mb-3">{member.title}</p>
-            <p className="text-gray-700 leading-relaxed text-sm">{member.bio}</p>
+            <RichText
+              rich={member.bioRich}
+              text={member.bio}
+              className="text-gray-700 leading-relaxed text-sm"
+            />
           </article>
         ))}
       </div>

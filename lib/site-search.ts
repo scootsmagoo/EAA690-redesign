@@ -1,5 +1,6 @@
 import { createClient, type SanityClient } from '@sanity/client'
 import { isSafeSiteHref, normalizeSearchQuery } from '@/lib/search-safety'
+import { splitRichTextRows } from '@/lib/rich-text'
 import {
   normalizeSearchHaystack,
   searchQueryTokens,
@@ -72,16 +73,24 @@ function buildRelaxedTypeFilter(type: string, fields: GroqMatchField[], tokenCou
   return `_type == "${type}" && (${groups.join(' || ')})`
 }
 
+/** An optional field that may be a plain string or formatted text (`pt::text` is null for strings). */
+function textField(path: string): GroqMatchField[] {
+  return [
+    { path, optional: true },
+    { path: `pt::text(${path})`, optional: true, definedPath: path },
+  ]
+}
+
 const F_NEWS: GroqMatchField[] = [
   { path: 'title' },
-  { path: 'excerpt', optional: true },
+  ...textField('excerpt'),
   { path: 'pt::text(content)', optional: true, definedPath: 'content' },
 ]
 
 const F_KUDOS: GroqMatchField[] = [
   { path: 'name' },
   { path: 'achievement', optional: true },
-  { path: 'excerpt', optional: true },
+  ...textField('excerpt'),
   { path: 'pt::text(content)', optional: true, definedPath: 'content' },
 ]
 
@@ -96,7 +105,7 @@ const F_PRESENTATION: GroqMatchField[] = [
   { path: 'title' },
   { path: 'speakerName', optional: true },
   { path: 'topic', optional: true },
-  { path: 'speakerBio', optional: true },
+  ...textField('speakerBio'),
 ]
 
 const F_PAGE: GroqMatchField[] = [
@@ -107,7 +116,7 @@ const F_PAGE: GroqMatchField[] = [
 const F_HOME: GroqMatchField[] = [
   { path: 'heroHeadline' },
   { path: 'programsSectionTitle', optional: true },
-  { path: 'programsSectionSubtitle', optional: true },
+  ...textField('programsSectionSubtitle'),
   { path: 'pancakeTitle', optional: true },
   { path: 'pancakeIntro', optional: true },
   { path: 'spotlightTitle', optional: true },
@@ -119,7 +128,7 @@ const F_HOME: GroqMatchField[] = [
 const F_NEWSLETTER_ISSUE: GroqMatchField[] = [
   { path: 'title' },
   { path: 'volumeLabel', optional: true },
-  { path: 'excerpt', optional: true },
+  ...textField('excerpt'),
   { path: 'pt::text(content)', optional: true, definedPath: 'content' },
 ]
 
@@ -131,7 +140,7 @@ const F_STORE: GroqMatchField[] = [
 const F_BOARD: GroqMatchField[] = [
   { path: 'name' },
   { path: 'role', optional: true },
-  { path: 'bio', optional: true },
+  ...textField('bio'),
 ]
 
 type SanityHitRaw = {
@@ -349,7 +358,12 @@ async function searchSanity(tokens: string[]): Promise<SiteSearchHit[]> {
   }`
 
   try {
-    const rows = await client.fetch<SanityHitRaw[]>(groq, params)
+    const rows = splitRichTextRows(await client.fetch<SanityHitRaw[]>(groq, params), [
+      'excerpt',
+      'speakerBio',
+      'programsSectionSubtitle',
+      'bio',
+    ])
     const ranked = [...rows].sort((a, b) => {
       const ca = countTokenMatches(normalizeSearchHaystack(rankTextForRow(a)), rankingTokens)
       const cb = countTokenMatches(normalizeSearchHaystack(rankTextForRow(b)), rankingTokens)

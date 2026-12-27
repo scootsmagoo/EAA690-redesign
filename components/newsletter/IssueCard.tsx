@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import RichText from '@/components/RichText'
 import SharedElement from '@/components/SharedElement'
 import { urlFor } from '@/lib/sanity'
 import {
@@ -93,9 +94,11 @@ export default function IssueCard({
                 </Link>
               </h3>
             </SharedElement>
-            {issue.excerpt ? (
-              <p className="text-sm text-gray-600 line-clamp-3 mb-3">{issue.excerpt}</p>
-            ) : null}
+            <RichText
+              rich={issue.excerptRich}
+              text={issue.excerpt}
+              className="text-sm text-gray-600 line-clamp-3 mb-3"
+            />
             {sections.length > 0 ? (
               <ul className="flex flex-wrap gap-1.5 mb-3" aria-label="Sections in this issue">
                 {sections.map((s) =>
@@ -198,9 +201,11 @@ export default function IssueCard({
             </Link>
           </h2>
           </SharedElement>
-          {issue.excerpt ? (
-            <p className="text-gray-700 text-sm mb-3 line-clamp-3">{issue.excerpt}</p>
-          ) : null}
+          <RichText
+            rich={issue.excerptRich}
+            text={issue.excerpt}
+            className="text-gray-700 text-sm mb-3 line-clamp-3"
+          />
           {sections.length > 0 ? (
             <ul className="flex flex-wrap gap-1.5 mb-3" aria-label="Sections in this issue">
               {sections.map((s) =>

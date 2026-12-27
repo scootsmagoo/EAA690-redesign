@@ -1,37 +1,18 @@
 import Link from 'next/link'
 import { PortableText } from '@portabletext/react'
-import type { ReactNode } from 'react'
+import RichText from '@/components/RichText'
+import { richTextComponents } from '@/components/rich-text-components'
 import { getProgramsPageSettings, getProgramsIndexList } from '@/lib/sanity'
 import { PROGRAM_INDEX_FALLBACK } from '@/lib/program-nav-fallback'
-import { safePortableTextLinkHref } from '@/lib/search-safety'
 
 export const revalidate = 0
 
-const introComponents = {
-  block: {
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="text-lg text-gray-700 mb-4">{children}</p>
-    ),
-  },
-  marks: {
-    link: ({ children, value }: { children?: ReactNode; value?: { href?: string } }) => {
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) return <span className="underline decoration-gray-400">{children}</span>
-      if (safe.startsWith('http://') || safe.startsWith('https://')) {
-        return (
-          <a href={safe} className="text-eaa-light-blue underline" target="_blank" rel="noopener noreferrer">
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link href={safe} className="text-eaa-light-blue underline">
-          {children}
-        </Link>
-      )
-    },
-  },
-}
+const introComponents = richTextComponents({
+  normal: 'text-lg text-gray-700 mb-4',
+  bullet: 'list-disc pl-6 space-y-2 text-lg text-gray-700 mb-4',
+  number: 'list-decimal pl-6 space-y-2 text-lg text-gray-700 mb-4',
+  link: 'text-eaa-light-blue underline',
+})
 
 export default async function ProgramsPage() {
   const settings = await getProgramsPageSettings()
@@ -71,7 +52,12 @@ export default async function ProgramsPage() {
             className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow border-2 border-transparent hover:border-eaa-yellow"
           >
             <h2 className="text-xl font-bold text-eaa-blue mb-2">{program.name}</h2>
-            <p className="text-gray-600">{program.description}</p>
+            <RichText
+              rich={'descriptionRich' in program ? program.descriptionRich : undefined}
+              text={program.description}
+              className="text-gray-600"
+              insideLink
+            />
           </Link>
         ))}
       </div>

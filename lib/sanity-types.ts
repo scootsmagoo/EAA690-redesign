@@ -1,4 +1,8 @@
 // TypeScript types for Sanity content
+//
+// `somethingRich` holds the formatted version of `something` when an editor's text is stored as
+// blocks; `something` is always the plain text (see splitRichText in lib/rich-text.ts).
+import type { RichTextBlocks } from '@/lib/rich-text'
 
 export interface SanityImage {
   _type: 'image'
@@ -39,6 +43,7 @@ export interface NewsArticle {
   publishedAt: string
   author?: string
   excerpt?: string
+  excerptRich?: RichTextBlocks
   content?: any[]
   image?: SanityImage
 }
@@ -47,6 +52,7 @@ export interface HomeProgramCard {
   icon?: string
   name?: string
   description?: string
+  descriptionRich?: RichTextBlocks
   href?: string
   cta?: string
 }
@@ -63,6 +69,7 @@ export interface HomePageContent {
   heroImageAlt?: string
   programsSectionTitle?: string
   programsSectionSubtitle?: string
+  programsSectionSubtitleRich?: RichTextBlocks
   programCards?: HomeProgramCard[]
   pancakeSectionEnabled?: boolean
   pancakeTitle?: string
@@ -126,6 +133,7 @@ export interface MediaGallery {
   videoUrl?: string
   videoTitle?: string
   videoSubtitle?: string
+  videoSubtitleRich?: RichTextBlocks
 }
 
 /** Singleton mediaPage — see sanity/schemas/mediaPage.ts */
@@ -135,6 +143,7 @@ export interface MediaPageContent {
   heroImageAlt?: string
   pageTitle?: string
   pageDescription?: string
+  pageDescriptionRich?: RichTextBlocks
 }
 
 export interface StoreCategory {

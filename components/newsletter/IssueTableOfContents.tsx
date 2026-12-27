@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import RichText from '@/components/RichText'
 import {
   getNewsletterIssuePdfHrefWithPage,
   safeTocExternalUrl,
@@ -93,7 +94,11 @@ export default function IssueTableOfContents({ items, issue, headingId = 'navcom
                     {sectionMeta}
                   </div>
                   {item.summary?.trim() ? (
-                    <p className="text-sm text-gray-600 mt-0.5">{item.summary}</p>
+                    <RichText
+                      rich={item.summaryRich}
+                      text={item.summary}
+                      className="text-sm text-gray-600 mt-0.5"
+                    />
                   ) : null}
                 </div>
               </div>
