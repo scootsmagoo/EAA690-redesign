@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { PortableText } from '@portabletext/react'
 import RichText from '@/components/RichText'
 import { richTextComponents } from '@/components/rich-text-components'
-import { getProgramsPageSettings, getProgramsIndexList } from '@/lib/sanity'
+import { getProgramsPageSettings, getProgramsIndexList, type ProgramIndexRow } from '@/lib/sanity'
 import { PROGRAM_INDEX_FALLBACK } from '@/lib/program-nav-fallback'
 
 export const revalidate = 0
@@ -17,7 +17,7 @@ const introComponents = richTextComponents({
 export default async function ProgramsPage() {
   const settings = await getProgramsPageSettings()
   const list = await getProgramsIndexList()
-  const programs = list.length > 0 ? list : PROGRAM_INDEX_FALLBACK
+  const programs: ProgramIndexRow[] = list.length > 0 ? list : PROGRAM_INDEX_FALLBACK
 
   const pageTitle =
     settings && typeof settings.pageTitle === 'string' && settings.pageTitle.trim()
@@ -53,7 +53,7 @@ export default async function ProgramsPage() {
           >
             <h2 className="text-xl font-bold text-eaa-blue mb-2">{program.name}</h2>
             <RichText
-              rich={'descriptionRich' in program ? program.descriptionRich : undefined}
+              rich={program.descriptionRich}
               text={program.description}
               className="text-gray-600"
               insideLink

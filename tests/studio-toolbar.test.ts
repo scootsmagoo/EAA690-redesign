@@ -4,11 +4,10 @@ import { PortableText } from '@portabletext/react'
 import { describe, expect, it, vi } from 'vitest'
 import RichText from '@/components/RichText'
 import { richTextComponents, SUPPORTED_RICH_TEXT } from '@/components/rich-text-components'
+import { schemaTypes } from '@/sanity/schemas'
 
 // A React upload widget for the Studio; irrelevant here and heavy to load.
 vi.mock('@/sanity/components/MediaGalleryImagesInput', () => ({ MediaGalleryImagesInput: () => null }))
-
-const { schemaTypes } = await import('@/sanity/schemas')
 
 type Named = { value?: string; name?: string }
 type BlockType = {
