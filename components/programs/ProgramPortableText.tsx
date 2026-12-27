@@ -45,7 +45,9 @@ function inlineImageClasses(
     const w = s === 'lg' ? 'md:max-w-3xl' : s === 'sm' ? 'md:max-w-sm' : 'md:max-w-xl'
     return `block mx-auto my-6 clear-both ${w}`
   }
-  const wFloat = s === 'lg' ? 'md:w-1/2' : s === 'sm' ? 'md:w-1/4' : 'md:w-1/3'
+  // Cap the width rather than setting it: `md:w-1/3` loses to `md:w-auto` in the
+  // generated CSS, and a cap keeps images smaller than the column from being stretched.
+  const wFloat = s === 'lg' ? 'md:max-w-1/2' : s === 'sm' ? 'md:max-w-1/4' : 'md:max-w-1/3'
   if (a === 'left') {
     return `block w-full md:w-auto md:float-left md:mr-6 md:mb-3 my-4 ${wFloat}`
   }
