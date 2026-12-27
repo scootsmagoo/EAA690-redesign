@@ -3,6 +3,7 @@ import { getNewsArticles, getNewsPage, getSiteSettings, urlFor } from '@/lib/san
 import type { NewsArticle } from '@/lib/sanity-types'
 import Link from 'next/link'
 import Image from 'next/image'
+import RichText from '@/components/RichText'
 import SharedElement from '@/components/SharedElement'
 
 /** Dynamic: avoid stale listing after CMS publishes (ISR was caching HTML for minutes). */
@@ -124,9 +125,7 @@ export default async function NewsPage() {
                 )}
               </h2>
             </SharedElement>
-            {item.excerpt && (
-              <p className="text-gray-700">{item.excerpt}</p>
-            )}
+            <RichText rich={item.excerptRich} text={item.excerpt} className="text-gray-700" />
           </article>
         ))}
       </div>

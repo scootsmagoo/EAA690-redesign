@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import RichText from '@/components/RichText'
 import SharedElement from '@/components/SharedElement'
 import { urlFor } from '@/lib/sanity'
 import {
@@ -87,9 +88,11 @@ export default function LatestIssueHero({ issue }: Props) {
               </Link>
             </h3>
           </SharedElement>
-          {issue.excerpt ? (
-            <p className="text-gray-700 leading-relaxed mb-5 line-clamp-4">{issue.excerpt}</p>
-          ) : null}
+          <RichText
+            rich={issue.excerptRich}
+            text={issue.excerpt}
+            className="text-gray-700 leading-relaxed mb-5 line-clamp-4"
+          />
           {issue.sections && issue.sections.length > 0 ? (
             <ul className="flex flex-wrap gap-1.5 mb-5" aria-label="Sections in this issue">
               {issue.sections.slice(0, 5).map((s) =>

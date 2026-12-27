@@ -1,4 +1,6 @@
 // Site-wide settings (singleton)
+import { shortText, startingText } from './richText'
+
 export default {
   name: 'siteSettings',
   title: 'Site Settings',
@@ -18,12 +20,13 @@ export default {
     {
       name: 'missionStatement',
       title: 'Mission statement',
-      type: 'text',
-      rows: 3,
+      type: 'array',
+      of: [shortText],
       description:
         'Shown prominently on the home page (under the main heading) and on Chapter Info. Leave blank to use the default wording.',
-      initialValue:
-        'EAA Chapter 690 promotes aviation education, safety, and youth involvement in the Atlanta Metro area through hands-on aircraft building programs, Young Eagles flights, mentorship, and public outreach.',
+      initialValue: startingText(
+        'EAA Chapter 690 promotes aviation education, safety, and youth involvement in the Atlanta Metro area through hands-on aircraft building programs, Young Eagles flights, mentorship, and public outreach.'
+      ),
     },
     {
       name: 'logo',
@@ -101,8 +104,8 @@ export default {
         {
           name: 'message',
           title: 'Message',
-          type: 'text',
-          rows: 2,
+          type: 'array',
+          of: [shortText],
           description: 'Shown below the main nav on every public page when enabled.',
         },
         {
@@ -183,8 +186,8 @@ export default {
             {
               name: 'closedMessage',
               title: 'Message when registration is closed',
-              type: 'text',
-              rows: 2,
+              type: 'array',
+              of: [shortText],
               description: 'Optional. Shown instead of the form when applications are closed.',
             },
           ],
@@ -209,8 +212,8 @@ export default {
             {
               name: 'closedMessage',
               title: 'Message when online applications are closed',
-              type: 'text',
-              rows: 2,
+              type: 'array',
+              of: [shortText],
               description: 'Optional. Shown instead of the online form when closed.',
             },
           ],
@@ -229,8 +232,8 @@ export default {
             {
               name: 'closedMessage',
               title: 'Message when waitlist is closed',
-              type: 'text',
-              rows: 2,
+              type: 'array',
+              of: [shortText],
               description: 'Optional. Shown instead of the waitlist form when closed.',
             },
           ],
@@ -249,8 +252,8 @@ export default {
             {
               name: 'closedMessage',
               title: 'Message when signup is closed',
-              type: 'text',
-              rows: 2,
+              type: 'array',
+              of: [shortText],
               description: 'Optional. Shown instead of the signup form when closed.',
             },
           ],
@@ -269,8 +272,8 @@ export default {
             {
               name: 'closedMessage',
               title: 'Message when requests are closed',
-              type: 'text',
-              rows: 2,
+              type: 'array',
+              of: [shortText],
               description: 'Optional. Shown instead of the request form when closed.',
             },
           ],

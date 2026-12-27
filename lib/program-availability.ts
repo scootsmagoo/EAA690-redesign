@@ -1,3 +1,5 @@
+import { richTextToPlain, toRichText, type RichTextBlocks } from '@/lib/rich-text'
+
 export type ProgramFormSlotKey = 'youthAviation' | 'scholarship' | 'summerCamp' | 'vmcImc' | 'outreach'
 
 /** Matches `FormType` in `lib/forms-db` — kept here so this module stays client-safe (no `pg`). */
@@ -15,6 +17,8 @@ export type ProgramFormSlot = {
   registrationOpen: boolean
   documentsVisible: boolean
   closedMessage: string
+  /** Formatted version of `closedMessage`, when the editor's text is stored as blocks. */
+  closedMessageRich?: RichTextBlocks
 }
 
 const DEFAULT_SLOT: ProgramFormSlot = {
@@ -26,11 +30,11 @@ const DEFAULT_SLOT: ProgramFormSlot = {
 type RawSlot = {
   registrationOpen?: boolean
   documentsVisible?: boolean
-  closedMessage?: string
+  closedMessage?: unknown
 }
 
 /** Limit CMS-sourced copy (defense in depth vs oversized payloads / UI overflow). */
-const MAX_PROGRAM_CLOSED_MESSAGE_LENGTH = 2000
+export const MAX_PROGRAM_CLOSED_MESSAGE_LENGTH = 2000
 
 function clampClosedMessage(s: string): string {
   const t = s.trim()
@@ -47,11 +51,15 @@ function normalizeSlot(
     ? true
     : raw?.documentsVisible !== false
 
+  const plainMessage = richTextToPlain(raw?.closedMessage).trim()
+  const closedMessageRich =
+    plainMessage.length <= MAX_PROGRAM_CLOSED_MESSAGE_LENGTH ? toRichText(raw?.closedMessage) : undefined
+
   return {
     registrationOpen: raw?.registrationOpen !== false,
     documentsVisible,
-    closedMessage:
-      typeof raw?.closedMessage === 'string' ? clampClosedMessage(raw.closedMessage) : '',
+    closedMessage: clampClosedMessage(plainMessage),
+    ...(closedMessageRich ? { closedMessageRich } : {}),
   }
 }
 

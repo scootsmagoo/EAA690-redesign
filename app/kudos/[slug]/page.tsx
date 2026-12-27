@@ -2,10 +2,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import { PortableText } from '@portabletext/react'
 import { getKudosBySlug, getKudosSlugs, urlFor } from '@/lib/sanity'
-import { safePortableTextLinkHref } from '@/lib/search-safety'
+import RichText from '@/components/RichText'
+import { richTextComponents } from '@/components/rich-text-components'
 import MediaImageGrid from '@/components/MediaImageGrid'
 import SharedElement from '@/components/SharedElement'
 import type { MediaGalleryImage } from '@/lib/sanity-types'
@@ -31,77 +31,29 @@ function formatDate(dateStr: string | null | undefined): string | null {
   return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 }
 
-const portableTextComponents = {
-  types: {
-    image: ({ value }: { value: { caption?: string } & Parameters<typeof urlFor>[0] }) => {
-      const src = urlFor(value).width(900).fit('max').url()
-      const caption =
-        typeof value.caption === 'string' && value.caption.trim() ? value.caption.trim() : ''
-      return (
-        <figure className="my-6">
-          <Image
-            src={src}
-            alt={caption || 'Photo from kudos story'}
-            width={900}
-            height={600}
-            className="rounded-lg w-full object-cover"
-          />
-          {caption ? (
-            <figcaption className="mt-2 text-center text-sm text-gray-600 italic">
-              {caption}
-            </figcaption>
-          ) : null}
-        </figure>
-      )
-    },
+const portableTextComponents = richTextComponents({}, {
+  image: ({ value }: { value: { caption?: string } & Parameters<typeof urlFor>[0] }) => {
+    const src = urlFor(value).width(900).fit('max').url()
+    const caption =
+      typeof value.caption === 'string' && value.caption.trim() ? value.caption.trim() : ''
+    return (
+      <figure className="my-6">
+        <Image
+          src={src}
+          alt={caption || 'Photo from kudos story'}
+          width={900}
+          height={600}
+          className="rounded-lg w-full object-cover"
+        />
+        {caption ? (
+          <figcaption className="mt-2 text-center text-sm text-gray-600 italic">
+            {caption}
+          </figcaption>
+        ) : null}
+      </figure>
+    )
   },
-  block: {
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="mb-4 leading-relaxed text-gray-700">{children}</p>
-    ),
-    h2: ({ children }: { children?: ReactNode }) => (
-      <h2 className="text-2xl font-bold text-eaa-blue mt-8 mb-3">{children}</h2>
-    ),
-    h3: ({ children }: { children?: ReactNode }) => (
-      <h3 className="text-xl font-bold text-eaa-blue mt-6 mb-2">{children}</h3>
-    ),
-    blockquote: ({ children }: { children?: ReactNode }) => (
-      <blockquote className="border-l-4 border-eaa-yellow pl-4 italic text-gray-600 my-4">
-        {children}
-      </blockquote>
-    ),
-  },
-  marks: {
-    // Same OWASP-hardened link handling used by /news/[slug] — blocks
-    // javascript:, data:, vbscript:, and unsafe relative paths from CMS Portable Text.
-    link: ({ children, value }: { children?: ReactNode; value?: { href?: string } }) => {
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) {
-        return <span className="underline decoration-gray-400">{children}</span>
-      }
-      if (safe.startsWith('http://') || safe.startsWith('https://')) {
-        return (
-          <a
-            href={safe}
-            className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link
-          href={safe}
-          className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-        >
-          {children}
-        </Link>
-      )
-    },
-  },
-}
+})
 
 export async function generateMetadata({
   params,
@@ -248,7 +200,11 @@ export default async function KudosDetailPage({
 
         {kudo.excerpt ? (
           <div className="mb-8 border-l-4 border-eaa-yellow bg-yellow-50 px-5 py-4 rounded-r-lg">
-            <p className="text-gray-800 font-medium leading-relaxed">{kudo.excerpt}</p>
+            <RichText
+              rich={kudo.excerptRich}
+              text={kudo.excerpt}
+              className="text-gray-800 font-medium leading-relaxed"
+            />
           </div>
         ) : null}
 

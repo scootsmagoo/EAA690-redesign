@@ -1,4 +1,6 @@
 import Image from 'next/image'
+import RichText from '@/components/RichText'
+import type { RichTextBlocks } from '@/lib/rich-text'
 import { urlFor } from '@/lib/sanity'
 import type { SanityImageSource } from '@sanity/image-url'
 
@@ -15,6 +17,7 @@ type Props = {
     pageTitle?: string | null
     tagline?: string | null
     intro?: string | null
+    introRich?: RichTextBlocks
   } | null
 }
 
@@ -60,7 +63,11 @@ export default function NewsletterPageHero({ page }: Props) {
             {title}
           </h1>
           <p className="text-white/90 text-lg font-medium mb-3">{tagline}</p>
-          <p className="text-white/85 text-base max-w-2xl leading-relaxed">{intro}</p>
+          <RichText
+            rich={page?.introRich}
+            text={intro}
+            className="text-white/85 text-base max-w-2xl leading-relaxed"
+          />
         </div>
       </section>
     )
@@ -73,7 +80,7 @@ export default function NewsletterPageHero({ page }: Props) {
       </p>
       <h1 className="font-display text-4xl sm:text-5xl text-eaa-blue mb-3">{title}</h1>
       <p className="text-gray-800 text-lg font-medium mb-2">{tagline}</p>
-      <p className="text-gray-700 max-w-3xl leading-relaxed">{intro}</p>
+      <RichText rich={page?.introRich} text={intro} className="text-gray-700 max-w-3xl leading-relaxed" />
     </header>
   )
 }

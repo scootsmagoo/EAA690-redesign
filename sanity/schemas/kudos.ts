@@ -1,3 +1,5 @@
+import { pageText, richTextRule, shortText } from './richText'
+
 export default {
   name: 'kudos',
   title: 'Kudos',
@@ -35,17 +37,17 @@ export default {
     {
       name: 'excerpt',
       title: 'Excerpt',
-      type: 'text',
-      rows: 3,
+      type: 'array',
+      of: [shortText],
       description: 'Short summary shown on the Kudos listing page',
-      validation: (Rule: any) => Rule.required(),
+      validation: richTextRule({ required: true }),
     },
     {
       name: 'content',
       title: 'Full Story',
       type: 'array',
       of: [
-        { type: 'block' },
+        pageText,
         {
           type: 'image',
           options: { hotspot: true },

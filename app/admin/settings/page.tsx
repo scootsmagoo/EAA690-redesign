@@ -495,6 +495,10 @@ function SiteSettingsForm() {
                     }))
                   }
                 />
+                <p className="text-xs text-gray-500 mt-1">
+                  Bold, links and other formatting are added in Sanity Studio. They stay as long as you
+                  don&apos;t change the words here.
+                </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

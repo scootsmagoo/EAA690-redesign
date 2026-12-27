@@ -1,4 +1,6 @@
 // News article schema
+import { pageText, shortText } from './richText'
+
 export default {
   name: 'newsArticle',
   title: 'News Article',
@@ -34,8 +36,8 @@ export default {
     {
       name: 'excerpt',
       title: 'Excerpt',
-      type: 'text',
-      rows: 3,
+      type: 'array',
+      of: [shortText],
       description: 'A short summary shown in listings',
     },
     {
@@ -43,7 +45,7 @@ export default {
       title: 'Content',
       type: 'array',
       of: [
-        { type: 'block' },
+        pageText,
         {
           type: 'image',
           options: { hotspot: true },

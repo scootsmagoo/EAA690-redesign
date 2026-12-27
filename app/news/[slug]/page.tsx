@@ -2,10 +2,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import { PortableText } from '@portabletext/react'
 import { getNewsArticleBySlug, getNewsArticleSlugs, urlFor } from '@/lib/sanity'
-import { safePortableTextLinkHref } from '@/lib/search-safety'
+import RichText from '@/components/RichText'
+import { richTextComponents } from '@/components/rich-text-components'
 import SharedElement from '@/components/SharedElement'
 
 /** No ISR cache: editors expect Sanity edits to show without waiting (see /news/page.tsx). */
@@ -22,71 +22,27 @@ export async function generateStaticParams() {
   }
 }
 
-const portableTextComponents = {
-  types: {
-    image: ({ value }: { value: { caption?: string } }) => {
-      const src = urlFor(value).width(900).fit('max').url()
-      const caption =
-        typeof value.caption === 'string' && value.caption.trim() ? value.caption.trim() : ''
-      return (
-        <figure className="my-6">
-          <Image
-            src={src}
-            alt={caption || 'Illustration in article body'}
-            width={900}
-            height={600}
-            className="rounded-lg w-full object-cover"
-          />
-          {caption ? (
-            <figcaption className="mt-2 text-center text-sm text-gray-500 italic">{caption}</figcaption>
-          ) : null}
-        </figure>
-      )
-    },
+const portableTextComponents = richTextComponents({}, {
+  image: ({ value }: { value: { caption?: string } }) => {
+    const src = urlFor(value).width(900).fit('max').url()
+    const caption =
+      typeof value.caption === 'string' && value.caption.trim() ? value.caption.trim() : ''
+    return (
+      <figure className="my-6">
+        <Image
+          src={src}
+          alt={caption || 'Illustration in article body'}
+          width={900}
+          height={600}
+          className="rounded-lg w-full object-cover"
+        />
+        {caption ? (
+          <figcaption className="mt-2 text-center text-sm text-gray-500 italic">{caption}</figcaption>
+        ) : null}
+      </figure>
+    )
   },
-  block: {
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="mb-4 leading-relaxed text-gray-700">{children}</p>
-    ),
-    h2: ({ children }: { children?: ReactNode }) => (
-      <h2 className="text-2xl font-bold text-eaa-blue mt-8 mb-3">{children}</h2>
-    ),
-    h3: ({ children }: { children?: ReactNode }) => (
-      <h3 className="text-xl font-bold text-eaa-blue mt-6 mb-2">{children}</h3>
-    ),
-    blockquote: ({ children }: { children?: ReactNode }) => (
-      <blockquote className="border-l-4 border-eaa-yellow pl-4 italic text-gray-600 my-4">{children}</blockquote>
-    ),
-  },
-  marks: {
-    link: ({ children, value }: { children?: ReactNode; value?: { href?: string } }) => {
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) {
-        return <span className="underline decoration-gray-400">{children}</span>
-      }
-      if (safe.startsWith('http://') || safe.startsWith('https://')) {
-        return (
-          <a
-            href={safe}
-            className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link
-          href={safe}
-          className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-        >
-          {children}
-        </Link>
-      )
-    },
-  },
-}
+})
 
 function formatDate(dateString: string): string {
   const date = new Date(dateString)
@@ -151,9 +107,11 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
               {article.title}
             </h1>
           </SharedElement>
-          {article.excerpt ? (
-            <p className="text-lg text-gray-700 border-l-4 border-eaa-yellow pl-4 py-1">{article.excerpt}</p>
-          ) : null}
+          <RichText
+            rich={article.excerptRich}
+            text={article.excerpt}
+            className="text-lg text-gray-700 border-l-4 border-eaa-yellow pl-4 py-1"
+          />
         </header>
 
         {featuredUrl ? (

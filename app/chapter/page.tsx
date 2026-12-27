@@ -2,14 +2,20 @@ import Link from 'next/link'
 import MissionStatement from '@/components/MissionStatement'
 import { getSiteSettings } from '@/lib/sanity'
 import { resolveMissionStatement } from '@/lib/site-settings-display'
+import type { RichTextBlocks } from '@/lib/rich-text'
 
 export const revalidate = 30
 
 export default async function ChapterPage() {
   let missionFromCms: string | undefined
+  let missionRich: RichTextBlocks | undefined
   try {
-    const settings = (await getSiteSettings()) as { missionStatement?: string } | null
+    const settings = (await getSiteSettings()) as {
+      missionStatement?: string
+      missionStatementRich?: RichTextBlocks
+    } | null
     missionFromCms = settings?.missionStatement
+    missionRich = settings?.missionStatementRich
   } catch {
     // fall back to the default wording
   }
@@ -25,7 +31,7 @@ export default async function ChapterPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="text-4xl font-bold text-eaa-blue mb-8">Chapter Information</h1>
 
-      <MissionStatement mission={mission} className="mb-8 max-w-4xl" />
+      <MissionStatement mission={mission} missionRich={missionRich} className="mb-8 max-w-4xl" />
 
       <div className="prose max-w-none mb-8">
         <p className="text-lg text-gray-700">

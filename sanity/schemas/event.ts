@@ -1,3 +1,5 @@
+import { pageText } from './richText'
+
 // Event schema for pancake breakfasts, fly-outs, etc.
 export default {
   name: 'event',
@@ -65,12 +67,13 @@ export default {
       title: 'Short Description',
       type: 'text',
       rows: 3,
+      description: 'Plain text: calendar apps that subscribe to the chapter calendar can’t show formatting.',
     },
     {
       name: 'content',
       title: 'Full Content',
       type: 'array',
-      of: [{ type: 'block' }],
+      of: [pageText],
     },
     {
       name: 'image',

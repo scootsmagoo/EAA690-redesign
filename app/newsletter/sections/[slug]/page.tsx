@@ -6,7 +6,9 @@ import {
   getNewsletterSectionSlugs,
 } from '@/lib/sanity'
 import IssueCard from '@/components/newsletter/IssueCard'
+import RichText from '@/components/RichText'
 import type { NewsletterIssueListRow } from '@/lib/newsletter'
+import type { RichTextBlocks } from '@/lib/rich-text'
 
 export const revalidate = 120
 
@@ -15,6 +17,7 @@ type SectionDoc = {
   title?: string
   slug?: { current?: string }
   description?: string
+  descriptionRich?: RichTextBlocks
   issues?: NewsletterIssueListRow[]
 } | null
 
@@ -112,9 +115,11 @@ export default async function NewsletterSectionPage({
           NAVCOM section
         </p>
         <h1 className="text-3xl sm:text-4xl font-bold text-eaa-blue mb-3">{section.title}</h1>
-        {section.description ? (
-          <p className="text-lg text-gray-700 max-w-2xl leading-relaxed">{section.description}</p>
-        ) : null}
+        <RichText
+          rich={section.descriptionRich}
+          text={section.description}
+          className="text-lg text-gray-700 max-w-2xl leading-relaxed"
+        />
         <p className="text-sm text-gray-600 mt-3">
           {issues.length === 1 ? '1 issue' : `${issues.length} issues`} include this section.
         </p>

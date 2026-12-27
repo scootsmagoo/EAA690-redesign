@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { ViewTransition, type ReactNode } from 'react'
+import { ViewTransition } from 'react'
 import { PortableText } from '@portabletext/react'
 import {
   getAdjacentNewsletterIssues,
@@ -18,12 +18,13 @@ import {
   type NewsletterIssueListRow,
   type NewsletterTocItem,
 } from '@/lib/newsletter'
-import { safePortableTextLinkHref } from '@/lib/search-safety'
 import { getSiteBaseURL } from '@/lib/site-url'
 import IssueTableOfContents from '@/components/newsletter/IssueTableOfContents'
 import IssueShareToolbar from '@/components/newsletter/IssueShareToolbar'
 import IssuePdfPanel from '@/components/newsletter/IssuePdfPanel'
 import IssuePrevNext from '@/components/newsletter/IssuePrevNext'
+import RichText from '@/components/RichText'
+import { richTextComponents } from '@/components/rich-text-components'
 import SharedElement from '@/components/SharedElement'
 
 export const revalidate = 120
@@ -46,78 +47,32 @@ export async function generateStaticParams() {
   }
 }
 
-const portableTextComponents = {
-  types: {
-    image: ({ value }: { value: { caption?: string; alt?: string } }) => {
-      const src = urlFor(value).width(900).fit('max').auto('format').url()
-      const caption =
-        typeof value.caption === 'string' && value.caption.trim() ? value.caption.trim() : ''
-      const altCandidate = typeof value.alt === 'string' && value.alt.trim() ? value.alt.trim() : ''
-      const alt = altCandidate || caption || ''
-      return (
-        <figure className="my-6">
-          <Image
-            src={src}
-            alt={alt}
-            width={900}
-            height={600}
-            className="rounded-lg w-full object-cover"
-            sizes="(max-width: 768px) 100vw, 768px"
-          />
-          {caption ? (
-            <figcaption className="mt-2 text-center text-sm text-gray-500 italic">
-              {caption}
-            </figcaption>
-          ) : null}
-        </figure>
-      )
-    },
+const portableTextComponents = richTextComponents({}, {
+  image: ({ value }: { value: { caption?: string; alt?: string } }) => {
+    const src = urlFor(value).width(900).fit('max').auto('format').url()
+    const caption =
+      typeof value.caption === 'string' && value.caption.trim() ? value.caption.trim() : ''
+    const altCandidate = typeof value.alt === 'string' && value.alt.trim() ? value.alt.trim() : ''
+    const alt = altCandidate || caption || ''
+    return (
+      <figure className="my-6">
+        <Image
+          src={src}
+          alt={alt}
+          width={900}
+          height={600}
+          className="rounded-lg w-full object-cover"
+          sizes="(max-width: 768px) 100vw, 768px"
+        />
+        {caption ? (
+          <figcaption className="mt-2 text-center text-sm text-gray-500 italic">
+            {caption}
+          </figcaption>
+        ) : null}
+      </figure>
+    )
   },
-  block: {
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="mb-4 leading-relaxed text-gray-700">{children}</p>
-    ),
-    h2: ({ children }: { children?: ReactNode }) => (
-      <h2 className="text-2xl font-bold text-eaa-blue mt-8 mb-3">{children}</h2>
-    ),
-    h3: ({ children }: { children?: ReactNode }) => (
-      <h3 className="text-xl font-bold text-eaa-blue mt-6 mb-2">{children}</h3>
-    ),
-    blockquote: ({ children }: { children?: ReactNode }) => (
-      <blockquote className="border-l-4 border-eaa-yellow pl-4 italic text-gray-600 my-4">
-        {children}
-      </blockquote>
-    ),
-  },
-  marks: {
-    link: ({ children, value }: { children?: ReactNode; value?: { href?: string } }) => {
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) {
-        return <span className="underline decoration-gray-400">{children}</span>
-      }
-      if (safe.startsWith('http://') || safe.startsWith('https://')) {
-        return (
-          <a
-            href={safe}
-            className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link
-          href={safe}
-          className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-        >
-          {children}
-        </Link>
-      )
-    },
-  },
-}
+})
 
 export async function generateMetadata({
   params,
@@ -288,9 +243,11 @@ export default async function NewsletterIssuePage({
             </span>
           </p>
         ) : null}
-        {issue.excerpt ? (
-          <p className="text-lg text-gray-700 border-l-4 border-eaa-yellow pl-4 py-1">{issue.excerpt}</p>
-        ) : null}
+        <RichText
+          rich={issue.excerptRich}
+          text={issue.excerpt}
+          className="text-lg text-gray-700 border-l-4 border-eaa-yellow pl-4 py-1"
+        />
         {sections.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Sections in this issue">
             {sections.map((s) =>

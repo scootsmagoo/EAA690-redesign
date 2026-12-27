@@ -1,5 +1,9 @@
+import RichText from '@/components/RichText'
+import type { RichTextBlocks } from '@/lib/rich-text'
+
 type Props = {
   blurb?: string | null
+  blurbRich?: RichTextBlocks
 }
 
 const FALLBACK_BLURB =
@@ -13,7 +17,7 @@ const FALLBACK_BLURB =
  * the Footer component. Clicking the CTA scrolls to that anchor and focuses
  * the email input.
  */
-export default function SubscribeCta({ blurb }: Props) {
+export default function SubscribeCta({ blurb, blurbRich }: Props) {
   const text = blurb?.trim() || FALLBACK_BLURB
   return (
     <aside
@@ -28,7 +32,11 @@ export default function SubscribeCta({ blurb }: Props) {
           >
             Get NAVCOM by email
           </h2>
-          <p className="text-gray-700 text-sm sm:text-base leading-relaxed sm:leading-6 max-w-2xl">{text}</p>
+          <RichText
+            rich={blurbRich}
+            text={text}
+            className="text-gray-700 text-sm sm:text-base leading-relaxed sm:leading-6 max-w-2xl"
+          />
         </div>
         <a
           href="#footer-newsletter-signup"

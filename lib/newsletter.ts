@@ -1,5 +1,6 @@
 import type { SanityImageSource } from '@sanity/image-url'
 import { isSafeSiteHref } from '@/lib/search-safety'
+import type { RichTextBlocks } from '@/lib/rich-text'
 
 /**
  * Public Google Drive folder with historical NAVCOM PDFs (Navigation Communication).
@@ -26,6 +27,7 @@ export type NewsletterTocItem = {
   heading?: string
   pageNumber?: number
   summary?: string
+  summaryRich?: RichTextBlocks
   externalUrl?: string
   section?: NewsletterSectionRef | null
 }
@@ -40,6 +42,7 @@ export type NewsletterIssueListRow = {
   pageCount?: number
   featured?: boolean
   excerpt?: string
+  excerptRich?: RichTextBlocks
   coverImage?: SanityImageSource | null
   coverImageAlt?: string | null
   sections?: NewsletterSectionRef[] | null

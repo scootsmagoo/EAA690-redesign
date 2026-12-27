@@ -3,9 +3,12 @@
  * Keep date comparisons in local calendar days to match Sanity `date` fields (YYYY-MM-DD).
  */
 
+import type { RichTextBlocks } from '@/lib/rich-text'
+
 export type SiteAnnouncementFields = {
   enabled?: boolean
   message?: string
+  messageRich?: RichTextBlocks
   linkUrl?: string
   linkText?: string
   style?: 'info' | 'warning' | 'neutral'
@@ -15,6 +18,7 @@ export type SiteAnnouncementFields = {
 
 export type AnnouncementBarProps = {
   message: string
+  messageRich?: RichTextBlocks
   linkUrl?: string
   linkText?: string
   variant: 'info' | 'warning' | 'neutral'
@@ -49,6 +53,7 @@ export function getAnnouncementBar(
   return {
     message,
     variant,
+    ...(announcement.messageRich ? { messageRich: announcement.messageRich } : {}),
     ...(linkUrl ? { linkUrl } : {}),
     ...(linkText ? { linkText } : {}),
   }

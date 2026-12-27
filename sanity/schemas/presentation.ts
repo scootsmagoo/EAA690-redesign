@@ -1,4 +1,6 @@
 // Presentation/Speaker schema for monthly programs
+import { pageText } from './richText'
+
 export default {
   name: 'presentation',
   title: 'Presentation',
@@ -32,7 +34,7 @@ export default {
       name: 'speakerBio',
       title: 'Speaker Bio',
       type: 'array',
-      of: [{ type: 'block' }],
+      of: [pageText],
     },
     {
       name: 'image',

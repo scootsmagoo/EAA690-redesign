@@ -16,6 +16,7 @@ import NewsletterPageHero from '@/components/newsletter/NewsletterPageHero'
 import LatestIssueHero from '@/components/newsletter/LatestIssueHero'
 import NewsletterArchive from '@/components/newsletter/NewsletterArchive'
 import SubscribeCta from '@/components/newsletter/SubscribeCta'
+import type { RichTextBlocks } from '@/lib/rich-text'
 
 export const revalidate = 120
 
@@ -28,7 +29,9 @@ type NewsletterPageDoc = {
   pageTitle?: string
   tagline?: string
   intro?: string
+  introRich?: RichTextBlocks
   subscribeBlurb?: string
+  subscribeBlurbRich?: RichTextBlocks
   heroImage?: unknown
   heroImageAlt?: string | null
 } | null
@@ -147,7 +150,7 @@ export default async function NewsletterArchivePage({ searchParams }: Props) {
         <LatestIssueHero issue={latestRaw as Parameters<typeof LatestIssueHero>[0]['issue']} />
       ) : null}
 
-      <SubscribeCta blurb={subscribeBlurb} />
+      <SubscribeCta blurb={subscribeBlurb} blurbRich={page?.subscribeBlurbRich} />
 
       <section aria-labelledby="navcom-archive-heading" className="mt-2">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-5 border-b border-gray-200 pb-3">

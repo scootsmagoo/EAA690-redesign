@@ -2,7 +2,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getKudos, getKudosPage, urlFor } from '@/lib/sanity'
+import RichText from '@/components/RichText'
 import SharedElement from '@/components/SharedElement'
+import type { RichTextBlocks } from '@/lib/rich-text'
 
 /** No ISR cache: editors expect Sanity edits to show without waiting (matches /news, /media). */
 export const revalidate = 0
@@ -22,6 +24,7 @@ type KudosCard = {
   achievement?: string | null
   date?: string | null
   excerpt?: string | null
+  excerptRich?: RichTextBlocks
   featuredImage?: unknown
   hasGallery?: boolean
   galleryCount?: number
@@ -33,6 +36,7 @@ type KudosPageContent = {
   pageTitle?: string | null
   tagline?: string | null
   intro?: string | null
+  introRich?: RichTextBlocks
   seoTitle?: string | null
   seoDescription?: string | null
 } | null
@@ -159,9 +163,11 @@ export default async function KudosPage() {
             >
               {tagline}
             </h1>
-            <p className="mt-4 sm:mt-5 text-base sm:text-lg md:text-xl leading-relaxed sm:leading-7 font-normal">
-              {intro}
-            </p>
+            <RichText
+              rich={pageContent?.introRich}
+              text={intro}
+              className="mt-4 sm:mt-5 text-base sm:text-lg md:text-xl leading-relaxed sm:leading-7 font-normal"
+            />
           </div>
         </div>
       </section>
@@ -262,9 +268,11 @@ export default async function KudosPage() {
                             {kudo.achievement}
                           </p>
                         ) : null}
-                        {kudo.excerpt ? (
-                          <p className="text-gray-700 text-sm leading-relaxed">{kudo.excerpt}</p>
-                        ) : null}
+                        <RichText
+                          rich={kudo.excerptRich}
+                          text={kudo.excerpt}
+                          className="text-gray-700 text-sm leading-relaxed"
+                        />
                       </div>
 
                       {detailHref ? (

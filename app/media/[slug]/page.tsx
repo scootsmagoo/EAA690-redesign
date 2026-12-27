@@ -2,13 +2,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import { PortableText } from '@portabletext/react'
 import {
   getMediaGalleryBySlug,
   getMediaGallerySlugs,
 } from '@/lib/sanity'
-import { safePortableTextLinkHref } from '@/lib/search-safety'
+import { richTextComponents } from '@/components/rich-text-components'
 import type { MediaGallery, MediaGalleryImage } from '@/lib/sanity-types'
 import MediaSlideshowCarousel from '@/components/MediaSlideshowCarousel'
 import MediaImageGrid from '@/components/MediaImageGrid'
@@ -50,64 +49,11 @@ function hasImageAsset(img: MediaGalleryImage | null | undefined): img is MediaG
   return typeof img?.asset?._ref === 'string' && img.asset._ref.length > 0
 }
 
-/** Shared PortableText component config (mirrors news article style). */
-const richDescriptionComponents = {
-  block: {
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="mb-4 leading-relaxed text-gray-700">{children}</p>
-    ),
-    h3: ({ children }: { children?: ReactNode }) => (
-      <h3 className="text-xl font-bold text-eaa-blue mt-6 mb-2">{children}</h3>
-    ),
-    h4: ({ children }: { children?: ReactNode }) => (
-      <h4 className="text-lg font-semibold text-eaa-blue mt-4 mb-1">{children}</h4>
-    ),
-  },
-  list: {
-    bullet: ({ children }: { children?: ReactNode }) => (
-      <ul className="list-disc list-inside mb-4 space-y-1 text-gray-700">{children}</ul>
-    ),
-    number: ({ children }: { children?: ReactNode }) => (
-      <ol className="list-decimal list-inside mb-4 space-y-1 text-gray-700">{children}</ol>
-    ),
-  },
-  marks: {
-    strong: ({ children }: { children?: ReactNode }) => <strong>{children}</strong>,
-    em: ({ children }: { children?: ReactNode }) => <em>{children}</em>,
-    link: ({
-      children,
-      value,
-    }: {
-      children?: ReactNode
-      value?: { href?: string }
-    }) => {
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) {
-        return <span className="underline decoration-gray-400">{children}</span>
-      }
-      if (safe.startsWith('http://') || safe.startsWith('https://')) {
-        return (
-          <a
-            href={safe}
-            className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link
-          href={safe}
-          className="text-eaa-blue underline rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-eaa-blue focus-visible:ring-offset-2"
-        >
-          {children}
-        </Link>
-      )
-    },
-  },
-}
+const richDescriptionComponents = richTextComponents({
+  h4: 'text-lg font-semibold text-eaa-blue mt-4 mb-1',
+  bullet: 'list-disc list-inside mb-4 space-y-1 text-gray-700',
+  number: 'list-decimal list-inside mb-4 space-y-1 text-gray-700',
+})
 
 function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', {
@@ -200,6 +146,7 @@ export default async function MediaGalleryPage({
               videoUrl={gallery.videoUrl}
               videoTitle={gallery.videoTitle}
               videoSubtitle={gallery.videoSubtitle}
+              videoSubtitleRich={gallery.videoSubtitleRich}
             />
           ) : (
             <p className="text-gray-500 italic">No video URL has been set for this gallery.</p>

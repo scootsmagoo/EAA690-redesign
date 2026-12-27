@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PortableText } from '@portabletext/react'
-import type { ReactNode } from 'react'
+import { richTextComponents } from '@/components/rich-text-components'
 import { getPrivacyPage } from '@/lib/sanity'
-import { safePortableTextLinkHref } from '@/lib/search-safety'
 
 export const revalidate = 0
 
@@ -12,45 +11,9 @@ export const metadata: Metadata = {
   description: 'How EAA Chapter 690 handles information collected through our website and forms.',
 }
 
-const components = {
-  block: {
-    normal: ({ children }: { children?: ReactNode }) => (
-      <p className="mb-4 leading-relaxed text-gray-700">{children}</p>
-    ),
-    h2: ({ children }: { children?: ReactNode }) => (
-      <h2 className="text-2xl font-bold text-eaa-blue mt-8 mb-3">{children}</h2>
-    ),
-    h3: ({ children }: { children?: ReactNode }) => (
-      <h3 className="text-xl font-bold text-eaa-blue mt-6 mb-2">{children}</h3>
-    ),
-  },
-  list: {
-    bullet: ({ children }: { children?: ReactNode }) => (
-      <ul className="list-disc pl-6 space-y-2 text-gray-700 mb-4">{children}</ul>
-    ),
-    number: ({ children }: { children?: ReactNode }) => (
-      <ol className="list-decimal pl-6 space-y-2 text-gray-700 mb-4">{children}</ol>
-    ),
-  },
-  marks: {
-    link: ({ children, value }: { children?: ReactNode; value?: { href?: string } }) => {
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) return <span className="underline decoration-gray-400">{children}</span>
-      if (safe.startsWith('http://') || safe.startsWith('https://')) {
-        return (
-          <a href={safe} className="text-eaa-light-blue underline" target="_blank" rel="noopener noreferrer">
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link href={safe} className="text-eaa-light-blue underline">
-          {children}
-        </Link>
-      )
-    },
-  },
-}
+const components = richTextComponents({
+  link: 'text-eaa-light-blue underline',
+})
 
 export default async function PrivacyPage() {
   const doc = await getPrivacyPage()

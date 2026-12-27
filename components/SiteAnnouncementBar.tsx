@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import RichText from '@/components/RichText'
 import type { AnnouncementBarProps } from '@/lib/site-settings-display'
 import { safePortableTextLinkHref } from '@/lib/search-safety'
 
@@ -14,6 +15,7 @@ const variantClasses: Record<AnnouncementBarProps['variant'], string> = {
 
 export default function SiteAnnouncementBar({
   message,
+  messageRich,
   linkUrl,
   linkText,
   variant,
@@ -35,7 +37,11 @@ export default function SiteAnnouncementBar({
       aria-label="Site announcement"
       className={`w-full px-4 py-2.5 text-center text-sm ${bar}`}
     >
-      <span className="inline-block max-w-4xl">{message}</span>
+      {messageRich ? (
+        <RichText rich={messageRich} className="inline-block max-w-4xl" />
+      ) : (
+        <span className="inline-block max-w-4xl">{message}</span>
+      )}
       {safeHref ? (
         <>
           {' '}

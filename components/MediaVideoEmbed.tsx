@@ -1,5 +1,8 @@
 'use client'
 
+import RichText from '@/components/RichText'
+import type { RichTextBlocks } from '@/lib/rich-text'
+
 /**
  * Safely converts a YouTube or Vimeo watch URL to its embed equivalent.
  * Returns null for any URL that doesn't match these two trusted providers —
@@ -49,9 +52,15 @@ interface Props {
   videoUrl: string
   videoTitle?: string
   videoSubtitle?: string
+  videoSubtitleRich?: RichTextBlocks
 }
 
-export default function MediaVideoEmbed({ videoUrl, videoTitle, videoSubtitle }: Props) {
+export default function MediaVideoEmbed({
+  videoUrl,
+  videoTitle,
+  videoSubtitle,
+  videoSubtitleRich,
+}: Props) {
   const embedUrl = toEmbedUrl(videoUrl)
 
   if (!embedUrl) {
@@ -67,9 +76,12 @@ export default function MediaVideoEmbed({ videoUrl, videoTitle, videoSubtitle }:
       {videoTitle && (
         <h2 id="video-title" className="text-2xl font-bold text-eaa-blue mb-2">{videoTitle}</h2>
       )}
-      {videoSubtitle && (
-        <p id="video-subtitle" className="text-gray-600 mb-4">{videoSubtitle}</p>
-      )}
+      <RichText
+        id="video-subtitle"
+        rich={videoSubtitleRich}
+        text={videoSubtitle}
+        className="text-gray-600 mb-4"
+      />
       <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-black">
         {/*
          * OWASP / CSP note: `allow-scripts allow-same-origin` together would be unsafe if the

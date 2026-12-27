@@ -1,4 +1,6 @@
 // NAVCOM — chapter newsletter issues (web + optional PDF)
+import { pageText, richTextRule, shortText } from './richText'
+
 export default {
   name: 'newsletterIssue',
   title: 'NAVCOM Issue',
@@ -58,10 +60,11 @@ export default {
     {
       name: 'excerpt',
       title: 'Excerpt',
-      type: 'text',
-      rows: 3,
-      description: 'Short summary for listings, search, and social previews.',
-      validation: (Rule: any) => Rule.max(400),
+      type: 'array',
+      of: [shortText],
+      description:
+        'Short summary for listings, search, and social previews. Search and social previews show it without the formatting.',
+      validation: richTextRule({ max: 400 }),
     },
     {
       name: 'coverImage',
@@ -140,9 +143,9 @@ export default {
             {
               name: 'summary',
               title: 'Short summary',
-              type: 'text',
-              rows: 2,
-              validation: (Rule: any) => Rule.max(280),
+              type: 'array',
+              of: [shortText],
+              validation: richTextRule({ max: 280 }),
             },
             {
               name: 'externalUrl',
@@ -183,7 +186,7 @@ export default {
       type: 'array',
       description: 'Optional HTML version. Leave empty for PDF-only issues.',
       of: [
-        { type: 'block' },
+        pageText,
         {
           type: 'image',
           options: { hotspot: true },

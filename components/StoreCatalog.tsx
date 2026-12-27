@@ -9,47 +9,20 @@ import { urlFor } from '@/lib/sanity'
 import { useStoreCart } from '@/components/StoreCartProvider'
 import { productCanCheckoutOnSite } from '@/lib/store-product'
 import { startStoreCartCheckout } from '@/lib/store-checkout-client'
-import { safePortableTextLinkHref } from '@/lib/search-safety'
+import { richTextComponents } from '@/components/rich-text-components'
 
-const productDescriptionComponents = {
-  block: {
-    normal: ({ children }: { children?: React.ReactNode }) => (
-      <p className="text-gray-600 text-sm mb-1 last:mb-0">{children}</p>
-    ),
-  },
-  marks: {
-    strong: ({ children }: { children?: React.ReactNode }) => <strong className="font-semibold">{children}</strong>,
-    em: ({ children }: { children?: React.ReactNode }) => <em>{children}</em>,
-    link: ({ children, value }: { children?: React.ReactNode; value?: { href?: string } }) => {
-      // OWASP A03 (DOM XSS) + open-redirect: hrefs come from CMS Portable Text
-      // and must be filtered. Reject `javascript:` / `data:` / protocol-relative
-      // URIs and only render http(s) absolute or same-origin paths.
-      const safe = safePortableTextLinkHref(value?.href)
-      if (!safe) return <span>{children}</span>
-      const isExternal = safe.startsWith('http://') || safe.startsWith('https://')
-      if (isExternal) {
-        return (
-          <a
-            href={safe}
-            className="underline text-eaa-blue hover:text-blue-800 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-eaa-blue rounded-xs"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {children}
-          </a>
-        )
-      }
-      return (
-        <Link
-          href={safe}
-          className="underline text-eaa-blue hover:text-blue-800 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-eaa-blue rounded-xs"
-        >
-          {children}
-        </Link>
-      )
-    },
-  },
-}
+const productDescriptionComponents = richTextComponents({
+  normal: 'text-gray-600 text-sm mb-1 last:mb-0',
+  h2: 'text-base font-bold text-eaa-blue mt-3 mb-1 first:mt-0',
+  h3: 'text-base font-bold text-eaa-blue mt-3 mb-1 first:mt-0',
+  h4: 'text-sm font-bold text-eaa-blue mt-2 mb-1 first:mt-0',
+  blockquote: 'border-l-4 border-eaa-yellow pl-3 italic text-gray-600 text-sm my-2',
+  bullet: 'list-disc pl-5 space-y-1 text-gray-600 text-sm mb-2 last:mb-0',
+  number: 'list-decimal pl-5 space-y-1 text-gray-600 text-sm mb-2 last:mb-0',
+  strong: 'font-semibold',
+  link: 'underline text-eaa-blue hover:text-blue-800 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-eaa-blue rounded-xs',
+  brokenLink: '',
+})
 
 /** Products with no on-site price and no purchase URL: ask the chapter directly. */
 const NO_CHECKOUT_FALLBACK = '/contact'

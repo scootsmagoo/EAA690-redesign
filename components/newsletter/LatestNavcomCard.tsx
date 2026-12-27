@@ -1,7 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import RichText from '@/components/RichText'
 import { urlFor } from '@/lib/sanity'
 import type { SanityImageSource } from '@sanity/image-url'
+import type { RichTextBlocks } from '@/lib/rich-text'
 import {
   formatNewsletterIssueDate,
   getNewsletterIssuePdfHref,
@@ -14,6 +16,7 @@ type Issue = {
   issueDate?: string
   volumeLabel?: string
   excerpt?: string
+  excerptRich?: RichTextBlocks
   coverImage?: SanityImageSource
   pdf?: { asset?: { url?: string } | null } | null
   pdfUrl?: string | null
@@ -62,9 +65,11 @@ export default function LatestNavcomCard({
               <h3 className="text-xl font-bold text-eaa-blue mb-2 leading-snug">
                 {issue.title}
               </h3>
-              {issue.excerpt ? (
-                <p className="text-gray-700 text-sm leading-relaxed mb-4 line-clamp-3">{issue.excerpt}</p>
-              ) : null}
+              <RichText
+                rich={issue.excerptRich}
+                text={issue.excerpt}
+                className="text-gray-700 text-sm leading-relaxed mb-4 line-clamp-3"
+              />
               <div className="flex flex-wrap gap-3">
                 <Link
                   href={`/newsletter/${slug}`}

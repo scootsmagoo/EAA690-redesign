@@ -1,40 +1,7 @@
 // Singleton: marketing content for the site home page (/)
+import { richTextRule, sectionText, shortText } from './richText'
 
-/** Block styles: no H2 here (page uses H1 + section H2s) — use H3/H4 for subsections only. */
-const homeColumnBlock = {
-  type: 'block',
-  styles: [
-    { title: 'Normal', value: 'normal' },
-    { title: 'Heading 3', value: 'h3' },
-    { title: 'Heading 4', value: 'h4' },
-    { title: 'Quote', value: 'blockquote' },
-  ],
-  lists: [
-    { title: 'Bullet', value: 'bullet' },
-    { title: 'Numbered', value: 'number' },
-  ],
-  marks: {
-    decorators: [
-      { title: 'Strong', value: 'strong' },
-      { title: 'Emphasis', value: 'em' },
-    ],
-    annotations: [
-      {
-        name: 'link',
-        type: 'object',
-        title: 'Link',
-        fields: [
-          {
-            name: 'href',
-            type: 'string',
-            title: 'URL or path',
-            description: 'https://… or an internal path like /programs/young-eagles',
-          },
-        ],
-      },
-    ],
-  },
-}
+// Body text uses sectionText, not pageText: this page is an H1 plus section H2s, so editors get H3/H4 only.
 
 const imageWithAlt = {
   type: 'image',
@@ -68,9 +35,9 @@ const programCardFields = [
   {
     name: 'description',
     title: 'Description',
-    type: 'text',
-    rows: 3,
-    validation: (Rule: any) => Rule.required(),
+    type: 'array',
+    of: [shortText],
+    validation: richTextRule({ required: true }),
   },
   {
     name: 'href',
@@ -111,7 +78,7 @@ export default {
       name: 'heroIntro',
       title: 'Hero introduction',
       type: 'array',
-      of: [homeColumnBlock, imageWithAlt],
+      of: [sectionText, imageWithAlt],
       description:
         'Main welcome text. Use normal paragraphs; use Heading 3/4 only for small subsections (the page title is Heading 1). You can insert images — add alternative text unless the image is decorative.',
     },
@@ -155,8 +122,8 @@ export default {
     {
       name: 'programsSectionSubtitle',
       title: 'Programs panel subtitle',
-      type: 'text',
-      rows: 2,
+      type: 'array',
+      of: [shortText],
       description: 'Short line under the panel heading on the home page hero.',
     },
     {
@@ -263,7 +230,7 @@ export default {
       name: 'spotlightBody',
       title: 'Spotlight body',
       type: 'array',
-      of: [homeColumnBlock, imageWithAlt],
+      of: [sectionText, imageWithAlt],
       hidden: ({ parent }: { parent?: { spotlightEnabled?: boolean } }) => !parent?.spotlightEnabled,
       description:
         'Use Heading 3/4 for subsections if needed. Images should include alternative text unless decorative.',

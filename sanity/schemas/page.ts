@@ -1,4 +1,6 @@
 // Generic page schema for editable content pages
+import { pageText } from './richText'
+
 export default {
   name: 'page',
   title: 'Page',
@@ -25,7 +27,7 @@ export default {
       title: 'Content',
       type: 'array',
       of: [
-        { type: 'block' },
+        pageText,
         {
           type: 'image',
           options: { hotspot: true },

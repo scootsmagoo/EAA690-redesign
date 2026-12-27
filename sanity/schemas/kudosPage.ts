@@ -1,6 +1,8 @@
 // Singleton: Kudos page settings (hero image, title, tagline, intro)
 // Mirrors the newsPage / mediaPage pattern so editors can update the
 // /kudos hero & messaging without code changes.
+import { shortText, startingText } from './richText'
+
 export default {
   name: 'kudosPage',
   title: 'Kudos Page',
@@ -47,10 +49,11 @@ export default {
     {
       name: 'intro',
       title: 'Intro paragraph',
-      type: 'text',
-      rows: 3,
-      initialValue:
-        'EAA 690 has a long history of successes — both seasoned pilots and students alike. We’d like to toot our own horn a bit and share them here.',
+      type: 'array',
+      of: [shortText],
+      initialValue: startingText(
+        'EAA 690 has a long history of successes — both seasoned pilots and students alike. We’d like to toot our own horn a bit and share them here.'
+      ),
       description: 'Paragraph shown under the tagline.',
     },
     {

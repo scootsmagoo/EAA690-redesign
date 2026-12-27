@@ -76,8 +76,8 @@ lib/
   pg-pool.ts          # Shared Postgres pool (never create ad-hoc pg.Pool instances)
   site-url.ts         # Canonical URL helper
   sanity.ts           # Sanity client
-sanity/schemas/       # CMS content types (events, news, board, etc.)
-scripts/              # migrate.ts (runs before every build) + one-off admin/DB scripts
+sanity/schemas/       # CMS content types; richText.ts holds the shared formatting toolbars
+scripts/              # migrate.ts (runs before every build) + one-off admin/DB/CMS scripts
 tests/                # Vitest unit tests for pure lib/ logic
 .github/workflows/    # CI (lint/typecheck/test/build) + 15-minute uptime probe
 ```
