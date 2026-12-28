@@ -15,25 +15,11 @@ interface NormalizedMember {
 // Static fallback — used when Sanity has no boardMember documents yet
 const STATIC_MEMBERS: NormalizedMember[] = [
   {
-    key: 'sean-brigham',
-    name: 'Sean Brigham',
-    title: 'President',
-    imageSrc: '/images/board/sean-brigham.webp',
-    bio: 'Sean is an Army Aviator and experienced military leader with a strong background in aviation operations, safety, and team leadership. Currently flying as a UH-60 Instructor Pilot but would love to build his own plane.',
-  },
-  {
     key: 'billy-stewart',
     name: 'Billy Stewart',
     title: 'Vice President',
     imageSrc: '/images/board/billy-stewart.webp',
     bio: 'Billy is an active member of the chapter, including leading the Youth Aviation Program and teaching the sheet metal classes in Summer Camp. He built a Zenith 601XLB which he flies regularly.',
-  },
-  {
-    key: 'john-murtaugh',
-    name: 'John Murtaugh',
-    title: 'Treasurer',
-    imageSrc: '/images/board/john-murtaugh.webp',
-    bio: 'An IT guy who likes to fly. Originally from upstate NY, he moved to Florida in 1998 where he learned to fly, then to Atlanta where he built a Vans RV-9A that he continues to enjoy today. Currently retired and active in the youth build program.',
   },
   {
     key: 'pam-sidhi',
@@ -43,11 +29,11 @@ const STATIC_MEMBERS: NormalizedMember[] = [
     bio: 'A proud mom, she blends strategy with heart to engage and strengthen the community and chapter.',
   },
   {
-    key: 'peter-ditomaso',
-    name: 'Peter DiTomaso',
-    title: 'At Large Member',
-    imageSrc: '/images/board/peter-ditomaso.webp',
-    bio: 'A Canadian by birth, Peter has been an active chapter member for many years, an avid Oshkosh attendee, and is currently building an RV-7.',
+    key: 'john-murtaugh',
+    name: 'John Murtaugh',
+    title: 'Treasurer',
+    imageSrc: '/images/board/john-murtaugh.webp',
+    bio: 'An IT guy who likes to fly. Originally from upstate NY, he moved to Florida in 1998 where he learned to fly, then to Atlanta where he built a Vans RV-9A that he continues to enjoy today. Currently retired and active in the youth build program.',
   },
   {
     key: 'brian-falony',
@@ -57,18 +43,25 @@ const STATIC_MEMBERS: NormalizedMember[] = [
     bio: 'Brian is a retired marketing executive with a life-long interest in aviation. He currently serves as Young Eagles Coordinator for the chapter.',
   },
   {
-    key: 'john-patchin',
-    name: 'John Patchin',
-    title: 'At Large Member',
-    imageSrc: '/images/board/john-patchin.webp',
-    bio: "John is part of the kitchen crew and helps cook for the Saturday breakfasts and events throughout the year. He's currently building a Van's RV-4 and owns a Sonex which is hangared at Winder Airport.",
-  },
-  {
     key: 'jim-madeley',
     name: 'Jim Madeley',
     title: 'At Large Member',
     imageSrc: '/images/board/jim-madeley.webp',
     bio: 'Jim is a retired orthopedic surgeon, flies an RV-12, and participates regularly in chapter fly-outs to various southeastern venues.',
+  },
+  {
+    key: 'mike-child',
+    name: 'Mike Child',
+    title: 'At Large Member',
+    imageSrc: null,
+    bio: '',
+  },
+  {
+    key: 'gwen-delaine',
+    name: 'Gwen Delaine',
+    title: 'At Large Member',
+    imageSrc: null,
+    bio: '',
   },
 ]
 
@@ -125,11 +118,12 @@ export default async function BoardPage() {
         <section aria-label="Board of Trustees" className="bg-gray-50 rounded-lg p-6">
           <h2 className="text-xl font-bold text-eaa-blue mb-4">Board of Trustees</h2>
           <ul className="space-y-2 text-gray-700">
-            <li>James Knight — Class of 2025&ndash;27</li>
-            <li>Bill Miller — Class of 2024&ndash;26</li>
-            <li>Chuck Roberts — Class of 2024&ndash;26</li>
-            <li>Leonard Lowe — Class of 2023&ndash;25</li>
-            <li>Ralph Kirkland — Class of 2023&ndash;25</li>
+            <li>Bill Miller</li>
+            <li>Roberd Macon</li>
+            <li>Ralph Kirkland</li>
+            <li>John Patchin</li>
+            <li>John Kimmons</li>
+            <li>James Knight</li>
           </ul>
           <p className="text-sm text-gray-600 mt-3">Two trustees are elected annually for 3-year terms.</p>
         </section>
